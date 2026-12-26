@@ -17,6 +17,11 @@ export interface TTSEngine {
   isSupported(): boolean;
   /** Called once on page load to warm up anything that loads asynchronously */
   prepare(): void;
+  /**
+   * Called during the user's first interaction with the page, for browsers that
+   * otherwise block speech that isn't started by a tap (i.e. auto-play on iOS)
+   */
+  unlock(): void;
   /** Whether there's a voice for this BCP-47 tag */
   hasVoice(lang: string): boolean;
   /**

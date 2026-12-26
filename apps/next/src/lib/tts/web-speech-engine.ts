@@ -1,7 +1,8 @@
 import type { TTSEngine, TTSRequest } from "./types";
 import { pickVoice } from "./voices";
 
-const VOICES_TIMEOUT = 1000;
+/** How long to wait before concluding that the browser ignored a request */
+const START_TIMEOUT = 1000;
 
 /** Reads text with the voices built into the browser or OS */
 export class WebSpeechEngine implements TTSEngine {
@@ -36,33 +37,50 @@ export class WebSpeechEngine implements TTSEngine {
     this.cancel();
     const id = this.request;
 
-    this.withVoices((voices) => {
+    const { text, lang, rate = 1, pitch = 1 } = request;
+    const synth = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = rate;
+    utterance.pitch = pitch;
+
+    if (lang) {
+      // Never wait for voices to load: iOS ignores speech that doesn't start
+      // directly inside of a tap. Without a match, the browser picks its own
+      // voice from `lang`.
+      const voice = pickVoice(synth.getVoices(), lang);
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice?.lang ?? lang;
+    }
+
+    const finish = () => {
       if (id !== this.request) return;
+      this.request++;
+      this.utterance = null;
+      onEnd();
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
 
-      const { text, lang, rate = 1, pitch = 1 } = request;
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = rate;
-      utterance.pitch = pitch;
+    this.utterance = utterance;
+    synth.speak(utterance);
 
-      if (lang) {
-        const voice = pickVoice(voices, lang);
-        // Without a match, the browser picks its own fallback from `lang`
-        if (voice) utterance.voice = voice;
-        utterance.lang = voice?.lang ?? lang;
-      }
+    // Safari drops speech that it doesn't allow without firing any event
+    setTimeout(() => {
+      if (!synth.speaking && !synth.pending) finish();
+    }, START_TIMEOUT);
+  }
 
-      const finish = () => {
-        if (id !== this.request) return;
-        this.request++;
-        this.utterance = null;
-        onEnd();
-      };
-      utterance.onend = finish;
-      utterance.onerror = finish;
+  unlock() {
+    if (!this.isSupported()) return;
 
-      this.utterance = utterance;
-      window.speechSynthesis.speak(utterance);
-    });
+    const synth = window.speechSynthesis;
+    // Already allowed, and this would cut it off
+    if (synth.speaking || synth.pending) return;
+
+    const silence = new SpeechSynthesisUtterance("");
+    silence.volume = 0;
+    synth.speak(silence);
+    synth.cancel();
   }
 
   cancel() {
@@ -72,27 +90,5 @@ export class WebSpeechEngine implements TTSEngine {
 
     const { speaking, pending } = window.speechSynthesis;
     if (speaking || pending) window.speechSynthesis.cancel();
-  }
-
-  /**
-   * Chrome loads voices asynchronously. Runs synchronously when they're ready,
-   * since iOS only allows speech directly inside of a user gesture.
-   */
-  private withVoices(callback: (voices: SpeechSynthesisVoice[]) => void) {
-    const synth = window.speechSynthesis;
-    const voices = synth.getVoices();
-    if (voices.length) return callback(voices);
-
-    let done = false;
-    const ready = () => {
-      if (done) return;
-      done = true;
-      clearTimeout(timeout);
-      // Older versions of Safari don't implement EventTarget here
-      synth.removeEventListener?.("voiceschanged", ready);
-      callback(synth.getVoices());
-    };
-    const timeout = setTimeout(ready, VOICES_TIMEOUT);
-    synth.addEventListener?.("voiceschanged", ready);
   }
 }

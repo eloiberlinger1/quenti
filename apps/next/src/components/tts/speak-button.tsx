@@ -79,6 +79,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
       variant={isPlaying ? "solid" : "ghost"}
       colorScheme={isPlaying ? "blue" : "gray"}
       {...props}
+      data-tts
       icon={<IconVolume size={iconSize} style={{ pointerEvents: "none" }} />}
       aria-label={isPlaying ? "Stop audio" : `Listen to ${sideName(side)}`}
       onClick={(e) => {
