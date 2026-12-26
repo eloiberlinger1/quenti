@@ -19,7 +19,10 @@ export interface SpeakButtonProps
   studySetId?: string;
   /** Skips looking up the language from the study set */
   language?: Language;
-  /** With auto-play on, the text is spoken whenever this changes */
+  /**
+   * Identifies the card. With auto-play on, the text is spoken whenever this
+   * changes, or when `side` does (i.e. the card was flipped).
+   */
   autoPlayKey?: string;
   /** Also auto-play when first rendered, if each card has its own button */
   autoPlayOnMount?: boolean;
@@ -53,21 +56,29 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
   const staticText = typeof text == "string" ? text : undefined;
   React.useEffect(() => stop, [staticText, stop]);
 
-  const previousKey = React.useRef<string>();
+  const previous = React.useRef<{ key: string; side: TermSide }>();
   React.useEffect(() => {
-    if (!autoPlayKey || previousKey.current === autoPlayKey) return;
-    if (!previousKey.current && !autoPlayOnMount) {
-      previousKey.current = autoPlayKey;
+    if (!autoPlayKey) return;
+
+    const last = previous.current;
+    const current = { key: autoPlayKey, side };
+    if (last?.key === autoPlayKey && last.side === side) return;
+    if (!last && !autoPlayOnMount) {
+      previous.current = current;
       return;
     }
 
+    // The same card, now showing its other side
+    const isFlip = last?.key === autoPlayKey;
+
     const timeout = setTimeout(() => {
-      previousKey.current = autoPlayKey;
-      if (useTTSStore.getState().autoPlay) play();
+      previous.current = current;
+      const { autoPlay, autoPlayFlip } = useTTSStore.getState();
+      if (isFlip ? autoPlayFlip : autoPlay) play();
     });
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlayKey]);
+  }, [autoPlayKey, side]);
 
   if (!available) return null;
 

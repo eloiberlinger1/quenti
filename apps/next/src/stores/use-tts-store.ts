@@ -12,6 +12,8 @@ interface TTSState {
   // Saved to this device
   ttsEnabled: boolean;
   autoPlay: boolean;
+  /** Read the other side of a flashcard when flipping it */
+  autoPlayFlip: boolean;
   /** Languages chosen by the user in place of the study set's own, by set id */
   languages: Record<string, LanguageOverrides>;
 
@@ -22,6 +24,7 @@ interface TTSState {
 
   setTTSEnabled: (ttsEnabled: boolean) => void;
   setAutoPlay: (autoPlay: boolean) => void;
+  setAutoPlayFlip: (autoPlayFlip: boolean) => void;
   setLanguage: (setId: string, side: TermSide, language?: Language) => void;
   speak: (id: string, text: string, lang?: string) => void;
   /** Stops playback, or only that of the given speaker */
@@ -33,6 +36,7 @@ export const useTTSStore = create<TTSState>()(
     (set, get) => ({
       ttsEnabled: true,
       autoPlay: false,
+      autoPlayFlip: true,
       languages: {},
       supported: false,
       playingId: null,
@@ -42,6 +46,7 @@ export const useTTSStore = create<TTSState>()(
         set({ ttsEnabled });
       },
       setAutoPlay: (autoPlay) => set({ autoPlay }),
+      setAutoPlayFlip: (autoPlayFlip) => set({ autoPlayFlip }),
       setLanguage: (setId, side, language) =>
         set((state) => ({
           languages: {
@@ -69,9 +74,10 @@ export const useTTSStore = create<TTSState>()(
     {
       name: "quenti-tts",
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ ttsEnabled, autoPlay, languages }) => ({
+      partialize: ({ ttsEnabled, autoPlay, autoPlayFlip, languages }) => ({
         ttsEnabled,
         autoPlay,
+        autoPlayFlip,
         languages,
       }),
       // Done by TTSListener after mounting, to avoid a hydration mismatch

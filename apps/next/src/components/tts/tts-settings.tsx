@@ -39,6 +39,8 @@ export const TTSSettings: React.FC<TTSSettingsProps> = ({
   const setTTSEnabled = useTTSStore((s) => s.setTTSEnabled);
   const autoPlay = useTTSStore((s) => s.autoPlay);
   const setAutoPlay = useTTSStore((s) => s.setAutoPlay);
+  const autoPlayFlip = useTTSStore((s) => s.autoPlayFlip);
+  const setAutoPlayFlip = useTTSStore((s) => s.setAutoPlayFlip);
 
   return (
     <Stack spacing="5" w="full">
@@ -54,13 +56,22 @@ export const TTSSettings: React.FC<TTSSettingsProps> = ({
         onChange={setTTSEnabled}
       />
       {showAutoPlay && (
-        <ToggleRow
-          label="Auto-play on card change"
-          description="Read each new card aloud in flashcards and learn."
-          isChecked={supported && ttsEnabled && autoPlay}
-          isDisabled={!supported || !ttsEnabled}
-          onChange={setAutoPlay}
-        />
+        <>
+          <ToggleRow
+            label="Auto-play on flip"
+            description="Read the other side aloud when you flip a flashcard."
+            isChecked={supported && ttsEnabled && autoPlayFlip}
+            isDisabled={!supported || !ttsEnabled}
+            onChange={setAutoPlayFlip}
+          />
+          <ToggleRow
+            label="Auto-play on card change"
+            description="Read each new card aloud in flashcards and learn."
+            isChecked={supported && ttsEnabled && autoPlay}
+            isDisabled={!supported || !ttsEnabled}
+            onChange={setAutoPlay}
+          />
+        </>
       )}
       {setId && supported && ttsEnabled && (
         <SimpleGrid columns={{ base: 1, sm: 2 }} gap="4">
