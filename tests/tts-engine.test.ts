@@ -87,3 +87,106 @@ describe("speech on iOS", () => {
     expect(window.speechSynthesis.speaking).toBe(true);
   });
 });
+
+/** Follows WebKit before version 27, where a cancellation lands late */
+const mockLateCancel = (delay: number) => {
+  interface Utterance {
+    text: string;
+    onstart?: () => void;
+    onend?: () => void;
+  }
+  const heard: string[] = [];
+  let queue: Utterance[] = [];
+
+  const next = () => {
+    const utterance = queue[0];
+    if (!utterance) return;
+    setTimeout(() => {
+      if (queue[0] !== utterance) return;
+      utterance.onstart?.();
+      if (utterance.text) heard.push(utterance.text);
+      setTimeout(() => end(utterance), utterance.text ? 2000 : 0);
+    }, 20);
+  };
+  const end = (utterance?: Utterance) => {
+    if (!utterance || queue[0] !== utterance) return;
+    queue.shift();
+    utterance.onend?.();
+    next();
+  };
+  const synth = {
+    get speaking() {
+      return queue.length > 0;
+    },
+    get pending() {
+      return queue.length > 1;
+    },
+    getVoices: () => [],
+    speak(utterance: Utterance) {
+      queue.push(utterance);
+      if (queue.length === 1) next();
+    },
+    cancel() {
+      const wasSpeaking = queue.length > 0;
+      queue = [];
+      if (wasSpeaking) setTimeout(() => end(queue[0]), delay);
+    },
+  };
+  class SpeechSynthesisUtterance {
+    constructor(public text: string) {}
+  }
+  Object.assign(globalThis, {
+    window: { speechSynthesis: synth, SpeechSynthesisUtterance },
+    SpeechSynthesisUtterance,
+  });
+  return heard;
+};
+
+describe("speech in Safari before version 27", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test("speaks right after being unlocked", () => {
+    const heard = mockLateCancel(10);
+    const engine = new WebSpeechEngine();
+    const onEnd = jest.fn();
+
+    engine.unlock();
+    engine.speak({ text: "bonjour" }, onEnd);
+    jest.advanceTimersByTime(5000);
+    expect(heard).toEqual(["bonjour"]);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  // The second one lands after the engine has stopped waiting for it
+  test.each([10, 110])(
+    "replaces speech when cancelling takes %dms",
+    (delay) => {
+      const heard = mockLateCancel(delay);
+      const engine = new WebSpeechEngine();
+      const onFirstEnd = jest.fn();
+      const onEnd = jest.fn();
+
+      engine.speak({ text: "bonjour" }, onFirstEnd);
+      jest.advanceTimersByTime(500);
+      engine.cancel();
+      engine.speak({ text: "au revoir" }, onEnd);
+      jest.advanceTimersByTime(5000);
+      expect(heard).toEqual(["bonjour", "au revoir"]);
+      expect(onFirstEnd).not.toHaveBeenCalled();
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test("stays quiet if cancelled while waiting to speak", () => {
+    const heard = mockLateCancel(10);
+    const engine = new WebSpeechEngine();
+
+    engine.speak({ text: "bonjour" }, jest.fn());
+    jest.advanceTimersByTime(500);
+    engine.speak({ text: "au revoir" }, jest.fn());
+    engine.cancel();
+    jest.advanceTimersByTime(5000);
+    expect(heard).toEqual(["bonjour"]);
+  });
+});
