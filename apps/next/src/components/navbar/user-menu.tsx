@@ -26,9 +26,12 @@ import {
   IconSettings,
   IconSun,
   IconUser,
+  IconVolume,
+  IconVolumeOff,
 } from "@tabler/icons-react";
 
 import { useMe } from "../../hooks/use-me";
+import { useTTSStore } from "../../stores/use-tts-store";
 import { MenuOption } from "../menu-option";
 import { TeacherOnly } from "../teacher-only";
 
@@ -41,6 +44,9 @@ export const UserMenu = () => {
   const color = useColorModeValue("black", "white");
 
   const { colorMode, toggleColorMode } = useColorMode();
+  const ttsSupported = useTTSStore((s) => s.supported);
+  const ttsEnabled = useTTSStore((s) => s.ttsEnabled);
+  const setTTSEnabled = useTTSStore((s) => s.setTTSEnabled);
   const [menuOpen, setMenuOpen] = React.useState(false);
 
   return (
@@ -112,6 +118,19 @@ export const UserMenu = () => {
           label={colorMode == "dark" ? "Light mode" : "Dark mode"}
           onClick={toggleColorMode}
         />
+        {ttsSupported && (
+          <MenuOption
+            icon={
+              ttsEnabled ? (
+                <IconVolumeOff size={18} />
+              ) : (
+                <IconVolume size={18} />
+              )
+            }
+            label={`Turn ${ttsEnabled ? "off" : "on"} text-to-speech`}
+            onClick={() => setTTSEnabled(!ttsEnabled)}
+          />
+        )}
         <MenuOption
           icon={<IconLogout size={18} />}
           label="Sign out"

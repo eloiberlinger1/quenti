@@ -5,6 +5,7 @@ import { EnabledFeature } from "@quenti/lib/feature";
 
 import { useMediaQuery } from "@chakra-ui/react";
 
+import { TTSSettings } from "../../components/tts/tts-settings";
 import { useFeature } from "../../hooks/use-feature";
 import { useAuthedSet } from "../../hooks/use-set";
 import { useContainerContext } from "../../stores/use-container-store";
@@ -83,6 +84,8 @@ export const LearnSettingsModal: React.FC<LearnSettingsModal> = ({
                 <MultipleAnswerModeSection />
               </>
             )}
+            <Modal.Divider />
+            <TTSSettings />
             <Modal.Divider />
             <ResetProgressSection />
             {useExtendedFeedbackBank && (

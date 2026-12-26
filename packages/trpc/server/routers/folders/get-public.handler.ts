@@ -61,6 +61,8 @@ export const getPublicHandler = async ({ ctx, input }: GetPublicOptions) => {
               title: true,
               user: true,
               visibility: true,
+              wordLanguage: true,
+              definitionLanguage: true,
               _count: {
                 select: {
                   terms: {

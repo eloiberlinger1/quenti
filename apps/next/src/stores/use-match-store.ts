@@ -37,6 +37,7 @@ export interface MatchStoreProps {
 
 export interface MatchItem {
   id: string;
+  studySetId: string;
   width: number;
   height: number;
   type: "word" | "definition";

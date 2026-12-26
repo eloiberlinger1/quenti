@@ -29,6 +29,7 @@ import {
 import { IconX } from "@tabler/icons-react";
 
 import { SelectAnswerMode } from "../../components/select-answer-mode";
+import { TTSSettings } from "../../components/tts/tts-settings";
 import { useTestContext } from "../../stores/use-test-store";
 
 export interface TestSettingsModalProps {
@@ -215,6 +216,8 @@ export const TestSettingsModal: React.FC<TestSettingsModalProps> = ({
               />
             </Box>
           </HStack>
+          <Modal.Divider />
+          <TTSSettings showAutoPlay={false} />
         </Modal.Body>
         <Modal.Divider />
         <Modal.Footer>

@@ -14,6 +14,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 
+import { useSetEditorContext } from "../stores/use-set-editor-store";
 import { plural } from "../utils/string";
 import { AutoResizeTextarea } from "./auto-resize-textarea";
 import { GenericTermCard } from "./generic-term-card";
@@ -29,6 +30,9 @@ export const ImportTermsModal: React.FC<ImportTermsModalProps> = ({
   onClose,
   onImport,
 }) => {
+  const wordLanguage = useSetEditorContext((s) => s.wordLanguage);
+  const definitionLanguage = useSetEditorContext((s) => s.definitionLanguage);
+
   const [value, setValue] = React.useState("");
 
   const [_termDelimiter, setTermDelimiter] = React.useState("\\t");
@@ -144,6 +148,8 @@ export const ImportTermsModal: React.FC<ImportTermsModalProps> = ({
                     rank: i,
                   }}
                   variantBg
+                  wordLanguage={wordLanguage}
+                  definitionLanguage={definitionLanguage}
                 />
               ))}
               {!previewTerms.length && (

@@ -10,15 +10,17 @@ import {
   Flex,
   Grid,
   GridItem,
+  HStack,
   Stack,
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 
+import { SpeakButton } from "../../../../components/tts/speak-button";
 import { useAuthedSet } from "../../../../hooks/use-set";
 import { useContainerContext } from "../../../../stores/use-container-store";
 import { useLearnContext } from "../../../../stores/use-learn-store";
-import { word } from "../../../../utils/terms";
+import { sideOf, word } from "../../../../utils/terms";
 
 export interface UnknownPartialStateProps {
   active: Question;
@@ -113,12 +115,18 @@ export const UnknownPartialState: React.FC<UnknownPartialStateProps> = ({
         </Box>
       </Stack>
       <Stack>
-        <GenericLabel>
-          {`Original ${
-            active.answerMode == "Definition" ? "definition" : "term"
-          }
+        <HStack spacing="0" alignItems="start">
+          <GenericLabel>
+            {`Original ${
+              active.answerMode == "Definition" ? "definition" : "term"
+            }
           `}
-        </GenericLabel>
+          </GenericLabel>
+          <SpeakButton
+            text={word(active.answerMode, active.term, "answer")}
+            side={sideOf(active.answerMode, "answer")}
+          />
+        </HStack>
         <Text
           whiteSpace="normal"
           color={textColor}

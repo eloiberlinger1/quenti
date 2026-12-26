@@ -23,9 +23,11 @@ import { AnimatedXCircle } from "../../../components/animated-icons/x";
 import { ChoiceShortcutLayer } from "../../../components/choice-shortcut-layer";
 import { ScriptFormatter } from "../../../components/script-formatter";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
+import { SpeakButton } from "../../../components/tts/speak-button";
 import { useAuthedSet } from "../../../hooks/use-set";
 import { useLearnContext } from "../../../stores/use-learn-store";
-import { word } from "../../../utils/terms";
+import { useTTSAvailable } from "../../../stores/use-tts-store";
+import { sideOf, word } from "../../../utils/terms";
 
 interface ChoiceCardProps {
   active: Question;
@@ -39,6 +41,8 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
   const answerCorrectly = useLearnContext((s) => s.answerCorrectly);
   const answerIncorrectly = useLearnContext((s) => s.answerIncorrectly);
   const feedbackBank = useLearnContext((s) => s.feedbackBank);
+
+  const ttsAvailable = useTTSAvailable();
 
   const [start] = React.useState(Date.now());
 
@@ -171,7 +175,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
           }}
         />
         {active.choices.map((choice, i) => (
-          <GridItem h="auto" key={i}>
+          <GridItem h="auto" key={i} position="relative">
             <Button
               w="full"
               variant="outline"
@@ -179,7 +183,8 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
               pointerEvents={answered ? "none" : "auto"}
               borderWidth="2px"
               borderColor={colorForTerm(choice.id)}
-              px="8"
+              pl="8"
+              pr={ttsAvailable ? "12" : "8"}
               py="5"
               h="full"
               colorScheme={colorSchemeForTerm(choice.id)}
@@ -249,6 +254,16 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
                 </Box>
               )}
             </Button>
+            {/* Not nested, since a button can't contain another one */}
+            <SpeakButton
+              text={word(active.answerMode, choice, "answer")}
+              side={sideOf(active.answerMode, "answer")}
+              position="absolute"
+              right="3"
+              top="50%"
+              transform="translateY(-50%)"
+              zIndex={1}
+            />
           </GridItem>
         ))}
       </Grid>

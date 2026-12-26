@@ -13,6 +13,13 @@ export const word = (
   else return type == "prompt" ? term.definition : term.word;
 };
 
+/** The side of a term that `word` and `richWord` return */
+export const sideOf = (
+  mode: StudySetAnswerMode,
+  type: "prompt" | "answer",
+): "word" | "definition" =>
+  (mode == "Definition") == (type == "prompt") ? "word" : "definition";
+
 export const richWord = (
   mode: StudySetAnswerMode,
   term: Pick<TermWithDistractors, "word" | "definition"> & {

@@ -29,6 +29,7 @@ import { IconGripHorizontal, IconTrash } from "@tabler/icons-react";
 
 import { resize } from "../../../common/cdn-loaders";
 import { PhotoView } from "../../../components/photo-view/photo-view";
+import { SpeakButton } from "../../../components/tts/speak-button";
 import { editorEventChannel } from "../../../events/editor";
 import { useSetEditorContext } from "../../../stores/use-set-editor-store";
 import { CharacterSuggestionsPure } from "../character-suggestions";
@@ -366,9 +367,16 @@ export const InnerTermCardRaw: React.FC<InnerTermCardProps> = ({
             )}
           </Box>
           <Flex justifyContent="space-between" h="6">
-            <Text fontSize="sm" color={mutedText}>
-              Term
-            </Text>
+            <HStack spacing="1">
+              <Text fontSize="sm" color={mutedText}>
+                Term
+              </Text>
+              <SpeakButton
+                text={() => getEditorPlainTexts().word}
+                side="word"
+                language={wordLanguage}
+              />
+            </HStack>
             <LanguageButtonPure type="word" />
           </Flex>
         </Stack>
@@ -413,9 +421,16 @@ export const InnerTermCardRaw: React.FC<InnerTermCardProps> = ({
             )}
           </Box>
           <Flex justifyContent="space-between">
-            <Text fontSize="sm" color={mutedText} h="6">
-              Definition
-            </Text>
+            <HStack spacing="1" h="6">
+              <Text fontSize="sm" color={mutedText}>
+                Definition
+              </Text>
+              <SpeakButton
+                text={() => getEditorPlainTexts().definition}
+                side="definition"
+                language={definitionLanguage}
+              />
+            </HStack>
             <LanguageButtonPure type="definition" />
           </Flex>
         </Stack>

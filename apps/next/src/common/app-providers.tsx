@@ -15,6 +15,10 @@ const SessionListener = dynamic(
   () => import("./session-listener").then((mod) => mod.SessionListener),
   { ssr: false },
 );
+const TTSListener = dynamic(
+  () => import("./tts-listener").then((mod) => mod.TTSListener),
+  { ssr: false },
+);
 const EventListeners = dynamic(
   () => import("../lib/telemetry").then((mod) => mod.EventListeners),
   {
@@ -64,6 +68,7 @@ export const AppProviders = (props: AppPropsWithChildren) => {
         <SessionProvider session={props.pageProps.session ?? undefined}>
           <SessionListener />
           <EventListeners />
+          <TTSListener />
           {props.children}
         </SessionProvider>
       </TelemetryProvider>

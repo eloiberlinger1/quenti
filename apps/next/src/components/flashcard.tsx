@@ -34,6 +34,7 @@ import { resize } from "../common/cdn-loaders";
 import { PhotoView } from "./photo-view/photo-view";
 import { SetCreatorOnly } from "./set-creator-only";
 import { TermAuthorAvatar } from "./term-author-avatar";
+import { SpeakButton } from "./tts/speak-button";
 
 export interface FlashcardProps {
   term: FacingTerm;
@@ -43,6 +44,8 @@ export interface FlashcardProps {
   starred: boolean;
   h?: string;
   variant?: "default" | "sortable";
+  /** If each card is its own component, set for all but the first one */
+  autoPlayOnMount?: boolean;
   onLeftAction: () => void;
   onRightAction: () => void;
   onBackAction?: () => void;
@@ -58,6 +61,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   starred,
   h = "500px",
   variant = "default",
+  autoPlayOnMount,
   onLeftAction,
   onRightAction,
   onBackAction,
@@ -131,6 +135,15 @@ export const Flashcard: React.FC<FlashcardProps> = ({
           </Flex>
           <Flex justifyContent="end">
             <HStack spacing={2}>
+              <SpeakButton
+                text={isFlipped ? term.definition : term.word}
+                side={isFlipped ? "definition" : "word"}
+                studySetId={term.studySetId}
+                autoPlayKey={`${index}-${term.id}`}
+                autoPlayOnMount={autoPlayOnMount}
+                size="sm"
+                iconSize={24}
+              />
               <SetCreatorOnly studySetId={term.studySetId}>
                 <IconButton
                   icon={<IconEditCircle />}

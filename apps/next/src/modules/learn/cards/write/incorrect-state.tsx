@@ -10,14 +10,15 @@ import type { Question } from "@quenti/interfaces";
 import { getRandom } from "@quenti/lib/array";
 import { api } from "@quenti/trpc";
 
-import { Button, Flex, Stack } from "@chakra-ui/react";
+import { Button, Flex, HStack, Stack } from "@chakra-ui/react";
 
 import { IconProgressCheck } from "@tabler/icons-react";
 
 import { ScriptFormatter } from "../../../../components/script-formatter";
+import { SpeakButton } from "../../../../components/tts/speak-button";
 import { useAuthedSet } from "../../../../hooks/use-set";
 import { useLearnContext } from "../../../../stores/use-learn-store";
-import { word } from "../../../../utils/terms";
+import { sideOf, word } from "../../../../utils/terms";
 import { AnswerCard } from "./answer-card";
 
 export interface IncorrectStateProps {
@@ -143,7 +144,13 @@ export const IncorrectState: React.FC<IncorrectStateProps> = ({
           animate={{ opacity: 1, transition: { delay: 1 } }}
         >
           <Stack>
-            <GenericLabel>Correct answer</GenericLabel>
+            <HStack spacing="0" alignItems="start">
+              <GenericLabel>Correct answer</GenericLabel>
+              <SpeakButton
+                text={word(active.answerMode, active.term, "answer")}
+                side={sideOf(active.answerMode, "answer")}
+              />
+            </HStack>
             <AnswerCard
               text={
                 <>

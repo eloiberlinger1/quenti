@@ -14,8 +14,9 @@ import {
 } from "@chakra-ui/react";
 
 import { SquareAssetPreview } from "../../components/terms/square-asset-preview";
+import { SpeakButton } from "../../components/tts/speak-button";
 import { useLearnContext } from "../../stores/use-learn-store";
-import { richWord } from "../../utils/terms";
+import { richWord, sideOf, word } from "../../utils/terms";
 import { ChoiceCard } from "./cards/choice";
 import { WriteCard } from "./cards/write";
 
@@ -143,13 +144,23 @@ export const InteractionCard = () => {
                     {...richWord(active.answerMode, active.term, "prompt")}
                   />
                 </Text>
-                {active.answerMode == "Word" && active.term.assetUrl && (
-                  <SquareAssetPreview
-                    rounded={8}
-                    size={100}
-                    src={active.term.assetUrl}
+                <HStack alignItems="start">
+                  <SpeakButton
+                    text={word(active.answerMode, active.term, "prompt")}
+                    side={sideOf(active.answerMode, "prompt")}
+                    autoPlayKey={`${roundCounter}-${active.term.id}`}
+                    autoPlayOnMount
+                    size="sm"
+                    iconSize={20}
                   />
-                )}
+                  {active.answerMode == "Word" && active.term.assetUrl && (
+                    <SquareAssetPreview
+                      rounded={8}
+                      size={100}
+                      src={active.term.assetUrl}
+                    />
+                  )}
+                </HStack>
               </Flex>
             </Box>
             {active.type == "choice" ? (

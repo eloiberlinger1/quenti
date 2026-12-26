@@ -18,8 +18,10 @@ import {
 import { IconCircleCheckFilled, IconCircleX } from "@tabler/icons-react";
 
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
+import { SpeakButton } from "../../../components/tts/speak-button";
 import { useTestContext } from "../../../stores/use-test-store";
-import { richWord, word } from "../../../utils/terms";
+import { useTTSAvailable } from "../../../stores/use-tts-store";
+import { richWord, sideOf, word } from "../../../utils/terms";
 import { useCardSelector } from "../use-card-selector";
 import type { CardProps } from "./common";
 
@@ -29,6 +31,8 @@ export const MultipleChoiceCard: React.FC<CardProps> = ({ i, result }) => {
 
   const answerQuestion = useTestContext((s) => s.answerQuestion);
   const clearAnswer = useTestContext((s) => s.clearAnswer);
+
+  const ttsAvailable = useTTSAvailable();
 
   const evaluation = result ? data.answer === data.term.id : undefined;
   const remark = result ? remarks?.[0] : undefined;
@@ -71,14 +75,19 @@ export const MultipleChoiceCard: React.FC<CardProps> = ({ i, result }) => {
       <RichPromptDisplay
         label={question.answerMode == "Definition" ? "Term" : "Definition"}
         extra={
-          question.answerMode == "Word" &&
-          data.term.assetUrl && (
-            <SquareAssetPreview
-              rounded={8}
-              size={100}
-              src={data.term.assetUrl || ""}
+          <HStack alignItems="start">
+            <SpeakButton
+              text={word(question.answerMode, data.term, "prompt")}
+              side={sideOf(question.answerMode, "prompt")}
             />
-          )
+            {question.answerMode == "Word" && data.term.assetUrl && (
+              <SquareAssetPreview
+                rounded={8}
+                size={100}
+                src={data.term.assetUrl || ""}
+              />
+            )}
+          </HStack>
         }
         {...richWord(question.answerMode, data.term, "prompt")}
       />
@@ -91,7 +100,7 @@ export const MultipleChoiceCard: React.FC<CardProps> = ({ i, result }) => {
         </GenericLabel>
         <SimpleGrid columns={{ base: 1, sm: 2 }} gap={{ base: 4, md: 6 }}>
           {data.choices.map((choice) => (
-            <GridItem key={choice.id} h="auto">
+            <GridItem key={choice.id} h="auto" position="relative">
               <Clickable
                 key={choice.id}
                 isSelected={answered && data.answer == choice.id}
@@ -104,7 +113,12 @@ export const MultipleChoiceCard: React.FC<CardProps> = ({ i, result }) => {
                 }}
               >
                 <Wrapper evaluation={evaluateTerm(choice.id)}>
-                  <HStack justifyContent="space-between" gap="4" w="full">
+                  <HStack
+                    justifyContent="space-between"
+                    gap="4"
+                    w="full"
+                    pr={ttsAvailable ? "6" : undefined}
+                  >
                     <Text
                       size="lg"
                       whiteSpace="pre-wrap"
@@ -137,6 +151,16 @@ export const MultipleChoiceCard: React.FC<CardProps> = ({ i, result }) => {
                   </HStack>
                 </Wrapper>
               </Clickable>
+              {/* Not nested, since a button can't contain another one */}
+              <SpeakButton
+                text={word(question.answerMode, choice, "answer")}
+                side={sideOf(question.answerMode, "answer")}
+                position="absolute"
+                right="3"
+                top="50%"
+                transform="translateY(-50%)"
+                zIndex={1}
+              />
             </GridItem>
           ))}
         </SimpleGrid>

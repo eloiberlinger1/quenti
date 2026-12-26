@@ -3,11 +3,12 @@ import React from "react";
 
 import { Display } from "@quenti/components/display";
 
-import { Card, Stack, Text, useColorModeValue } from "@chakra-ui/react";
+import { Card, HStack, Stack, Text, useColorModeValue } from "@chakra-ui/react";
 
 import { MATCH_SHUFFLE_TIME } from "../../../../packages/lib/constants/match";
 import { type MatchItem, useMatchContext } from "../stores/use-match-store";
 import { SquareAssetPreview } from "./terms/square-asset-preview";
+import { SpeakButton } from "./tts/speak-button";
 
 export interface MatchCardProps {
   term: MatchItem;
@@ -128,9 +129,17 @@ export const RawMatchCard: React.FC<MatchCardProps> = ({
               disablePointerEvents
             />
           )}
-          <Text fontSize="sm">
-            <Display text={term.word} richText={term.richWord} />
-          </Text>
+          <HStack justifyContent="space-between">
+            <Text fontSize="sm">
+              <Display text={term.word} richText={term.richWord} />
+            </Text>
+            <SpeakButton
+              text={term.word}
+              side={term.type}
+              studySetId={term.studySetId}
+              mr="-2"
+            />
+          </HStack>
         </Stack>
       </Card>
     </motion.div>

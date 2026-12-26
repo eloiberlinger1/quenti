@@ -57,6 +57,10 @@ export const SortFlashcardWrapper = () => {
     !progressView ? [{ ...term!, isFlipped: shouldFlip, index }] : [],
   );
 
+  // Each card mounts its own component, so auto-play needs to skip the first
+  const firstCard = React.useRef<typeof term | null>(term);
+  if (term !== firstCard.current) firstCard.current = null;
+
   const [hasUserEngaged, setHasUserEngaged] = React.useState(false);
   const [state, setState] = React.useState<"stillLearning" | "known">();
 
@@ -247,6 +251,7 @@ export const SortFlashcardWrapper = () => {
                 onRequestEdit={() => editTerm(t, t.isFlipped)}
                 onRequestStar={() => starTerm(t)}
                 variant="sortable"
+                autoPlayOnMount={term !== firstCard.current}
               />
             </motion.div>
           ))}

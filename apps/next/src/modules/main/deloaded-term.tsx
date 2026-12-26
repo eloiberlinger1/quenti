@@ -6,6 +6,8 @@ import { Box, Card, Center, Flex, HStack, Text } from "@chakra-ui/react";
 
 import { IconEditCircle, IconStar } from "@tabler/icons-react";
 
+import { useTTSAvailable } from "../../stores/use-tts-store";
+
 interface DeloadedTermProps {
   term: FacingTerm;
   creator?: boolean;
@@ -15,6 +17,9 @@ export const DeloadedTermRaw: React.FC<DeloadedTermProps> = ({
   term,
   creator,
 }) => {
+  // Leave the same space as the speaker button, so that rows keep their height
+  const ttsAvailable = useTTSAvailable();
+
   return (
     <Card
       px={{ base: 0, md: "22px" }}
@@ -42,14 +47,17 @@ export const DeloadedTermRaw: React.FC<DeloadedTermProps> = ({
           py={{ base: 3, md: 0 }}
         >
           {term.authorId && <Box minW="6" w="6" h="6" />}
-          <Text
-            w="full"
-            whiteSpace="pre-wrap"
-            overflowWrap="anywhere"
-            lineHeight={1.6}
-          >
-            {term.word}
-          </Text>
+          <Flex w="full" gap="2">
+            <Text
+              w="full"
+              whiteSpace="pre-wrap"
+              overflowWrap="anywhere"
+              lineHeight={1.6}
+            >
+              {term.word}
+            </Text>
+            {ttsAvailable && <Box minW="6" h="6" />}
+          </Flex>
           <Box
             bg="gray.100"
             _dark={{
@@ -59,14 +67,17 @@ export const DeloadedTermRaw: React.FC<DeloadedTermProps> = ({
             rounded="full"
             w="4px"
           />
-          <Text
-            w="full"
-            whiteSpace="pre-wrap"
-            overflowWrap="anywhere"
-            lineHeight={1.6}
-          >
-            {term.definition}
-          </Text>
+          <Flex w="full" gap="2">
+            <Text
+              w="full"
+              whiteSpace="pre-wrap"
+              overflowWrap="anywhere"
+              lineHeight={1.6}
+            >
+              {term.definition}
+            </Text>
+            {ttsAvailable && <Box minW="6" h="6" />}
+          </Flex>
           <Box minW="100px">
             {term.assetUrl && <Box height="80px" mt={{ base: 3, md: 0 }} />}
           </Box>

@@ -10,6 +10,7 @@ import {
   IconSettings,
 } from "@tabler/icons-react";
 
+import { TTSToggleButton } from "../../components/tts/tts-toggle-button";
 import { useSetFolderUnison } from "../../hooks/use-set-folder-unison";
 import { useContainerContext } from "../../stores/use-container-store";
 import { useSetPropertiesStore } from "../../stores/use-set-properties-store";
@@ -73,6 +74,7 @@ export const ControlsBar = ({ onSettingsClick }: ControlsBarProps) => {
             isDisabled={enableCardsSorting}
           />
         </Tooltip>
+        <TTSToggleButton />
       </HStack>
       <IconButton
         icon={<IconSettings />}

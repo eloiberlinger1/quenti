@@ -24,9 +24,12 @@ import {
   IconSettings,
   IconSun,
   IconUserCircle,
+  IconVolume,
+  IconVolumeOff,
 } from "@tabler/icons-react";
 
 import { useMe } from "../../hooks/use-me";
+import { useTTSStore } from "../../stores/use-tts-store";
 import { TeacherOnly } from "../teacher-only";
 
 interface MobileUserOptionsProps {
@@ -43,6 +46,10 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
 
   const { colorMode, toggleColorMode } = useColorMode();
   const color = useColorModeValue("black", "white");
+
+  const ttsSupported = useTTSStore((s) => s.supported);
+  const ttsEnabled = useTTSStore((s) => s.ttsEnabled);
+  const setTTSEnabled = useTTSStore((s) => s.setTTSEnabled);
 
   return (
     <Stack spacing={6}>
@@ -110,6 +117,24 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
         >
           {colorMode == "dark" ? "Light mode" : "Dark mode"}
         </Button>
+        {ttsSupported && (
+          <Button
+            leftIcon={
+              ttsEnabled ? (
+                <IconVolumeOff size={18} />
+              ) : (
+                <IconVolume size={18} />
+              )
+            }
+            onClick={() => {
+              setTTSEnabled(!ttsEnabled);
+              closeMenu();
+            }}
+            variant="outline"
+          >
+            Turn {ttsEnabled ? "off" : "on"} text-to-speech
+          </Button>
+        )}
         <Button
           variant="outline"
           leftIcon={<IconLogout size={18} />}

@@ -41,7 +41,8 @@ export const WriteCard: React.FC<WriteCardProps> = ({ active }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, active.term.id]);
 
-  if (status === "correct") return <CorrectState guess={guess || ""} />;
+  if (status === "correct")
+    return <CorrectState active={active} guess={guess || ""} />;
   if (status === "incorrect")
     return <IncorrectState active={active} guess={guess} />;
   if (status === "unknownPartial")

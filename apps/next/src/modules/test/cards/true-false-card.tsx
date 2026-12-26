@@ -21,8 +21,9 @@ import {
 } from "@tabler/icons-react";
 
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
+import { SpeakButton } from "../../../components/tts/speak-button";
 import { useTestContext } from "../../../stores/use-test-store";
-import { richWord, word } from "../../../utils/terms";
+import { richWord, sideOf, word } from "../../../utils/terms";
 import { useCardSelector } from "../use-card-selector";
 import type { CardProps } from "./common";
 
@@ -59,7 +60,15 @@ export const TrueFalseCard: React.FC<CardProps> = ({ i, result }) => {
           <RichPromptDisplay
             label={question.answerMode == "Definition" ? "Term" : "Definition"}
             extra={
-              question.answerMode == "Word" && data.term.assetUrl && <Asset />
+              <HStack alignItems="start">
+                <SpeakButton
+                  text={word(question.answerMode, data.term, "prompt")}
+                  side={sideOf(question.answerMode, "prompt")}
+                />
+                {question.answerMode == "Word" && data.term.assetUrl && (
+                  <Asset />
+                )}
+              </HStack>
             }
             {...richWord(question.answerMode, data.term, "prompt")}
           />
@@ -85,8 +94,15 @@ export const TrueFalseCard: React.FC<CardProps> = ({ i, result }) => {
           <RichPromptDisplay
             label={question.answerMode == "Definition" ? "Definition" : "Term"}
             extra={
-              question.answerMode == "Definition" &&
-              data.term.assetUrl && <Asset />
+              <HStack alignItems="start">
+                <SpeakButton
+                  text={rightSide.text}
+                  side={sideOf(question.answerMode, "answer")}
+                />
+                {question.answerMode == "Definition" && data.term.assetUrl && (
+                  <Asset />
+                )}
+              </HStack>
             }
             {...rightSide}
           />
@@ -143,10 +159,16 @@ export const TrueFalseCard: React.FC<CardProps> = ({ i, result }) => {
       </Stack>
       {result && !!data.distractor && (
         <Stack>
-          <GenericLabel>
-            Correct{" "}
-            {question.answerMode == "Definition" ? "definition" : "term"}
-          </GenericLabel>
+          <HStack spacing="0" alignItems="start">
+            <GenericLabel>
+              Correct{" "}
+              {question.answerMode == "Definition" ? "definition" : "term"}
+            </GenericLabel>
+            <SpeakButton
+              text={word(question.answerMode, data.term, "answer")}
+              side={sideOf(question.answerMode, "answer")}
+            />
+          </HStack>
           <EvaluatedTrue>
             {word(question.answerMode, data.term, "answer")}
           </EvaluatedTrue>

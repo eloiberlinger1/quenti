@@ -1,19 +1,25 @@
 import React from "react";
 
+import type { Language } from "@quenti/core/language";
 import type { Term } from "@quenti/prisma/client";
 
 import { Box, Card, Flex, Text, useColorModeValue } from "@chakra-ui/react";
 
 import { ScriptFormatter } from "./script-formatter";
+import { SpeakButton } from "./tts/speak-button";
 
 export interface GenericTermCardProps {
   term: Omit<Term, "ephemeral" | "authorId" | "submissionId" | "topicId">;
   variantBg?: boolean;
+  wordLanguage?: Language;
+  definitionLanguage?: Language;
 }
 
 export const GenericTermCard: React.FC<GenericTermCardProps> = ({
   term,
   variantBg,
+  wordLanguage,
+  definitionLanguage,
 }) => {
   const setBg = useColorModeValue("gray.100", "gray.750");
 
@@ -35,18 +41,28 @@ export const GenericTermCard: React.FC<GenericTermCardProps> = ({
         gap={[0, 6, 6]}
       >
         <Flex w="full" flexDir={["column", "row", "row"]} gap={[2, 6, 6]}>
-          <Text w="full" whiteSpace="pre-wrap" overflowWrap="anywhere">
-            <ScriptFormatter>{term.word}</ScriptFormatter>
-          </Text>
+          <Flex w="full" gap="2">
+            <Text w="full" whiteSpace="pre-wrap" overflowWrap="anywhere">
+              <ScriptFormatter>{term.word}</ScriptFormatter>
+            </Text>
+            <SpeakButton text={term.word} side="word" language={wordLanguage} />
+          </Flex>
           <Box
             bg={useColorModeValue("gray.200", "gray.600")}
             h="full"
             rounded="full"
             w="4px"
           />
-          <Text w="full" whiteSpace="pre-wrap" overflowWrap="anywhere">
-            <ScriptFormatter>{term.definition}</ScriptFormatter>
-          </Text>
+          <Flex w="full" gap="2">
+            <Text w="full" whiteSpace="pre-wrap" overflowWrap="anywhere">
+              <ScriptFormatter>{term.definition}</ScriptFormatter>
+            </Text>
+            <SpeakButton
+              text={term.definition}
+              side="definition"
+              language={definitionLanguage}
+            />
+          </Flex>
         </Flex>
       </Flex>
     </Card>

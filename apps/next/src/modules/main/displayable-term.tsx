@@ -29,6 +29,7 @@ import { resize } from "../../common/cdn-loaders";
 import { PhotoView } from "../../components/photo-view/photo-view";
 import { SetCreatorOnly } from "../../components/set-creator-only";
 import { TermAuthorAvatar } from "../../components/term-author-avatar";
+import { SpeakButton } from "../../components/tts/speak-button";
 import { editorEventChannel } from "../../events/editor";
 import { menuEventChannel } from "../../events/menu";
 import { useOutsideClick } from "../../hooks/use-outside-click";
@@ -194,14 +195,21 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
               />
             </Stack>
           ) : (
-            <Text
-              w="full"
-              whiteSpace="pre-wrap"
-              overflowWrap="anywhere"
-              lineHeight={1.6}
-            >
-              <Display text={cache.word} richText={cache.wordRichText} />
-            </Text>
+            <Flex w="full" gap="2">
+              <Text
+                w="full"
+                whiteSpace="pre-wrap"
+                overflowWrap="anywhere"
+                lineHeight={1.6}
+              >
+                <Display text={cache.word} richText={cache.wordRichText} />
+              </Text>
+              <SpeakButton
+                text={cache.word}
+                side="word"
+                studySetId={term.studySetId}
+              />
+            </Flex>
           )}
           <Box
             bg="gray.100"
@@ -224,17 +232,24 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
               />
             </Stack>
           ) : (
-            <Text
-              w="full"
-              whiteSpace="pre-wrap"
-              overflowWrap="anywhere"
-              lineHeight={1.6}
-            >
-              <Display
+            <Flex w="full" gap="2">
+              <Text
+                w="full"
+                whiteSpace="pre-wrap"
+                overflowWrap="anywhere"
+                lineHeight={1.6}
+              >
+                <Display
+                  text={cache.definition}
+                  richText={cache.definitionRichText}
+                />
+              </Text>
+              <SpeakButton
                 text={cache.definition}
-                richText={cache.definitionRichText}
+                side="definition"
+                studySetId={term.studySetId}
               />
-            </Text>
+            </Flex>
           )}
           <Box minW="100px">
             {assetUrl && (

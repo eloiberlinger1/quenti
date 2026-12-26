@@ -24,6 +24,7 @@ export const EventListener: React.FC<{
     const terms: MatchItem[] = roundQuestions.flatMap((term, i) => {
       const base: Omit<MatchItem, "type" | "word" | "richWord" | "zIndex"> = {
         id: term.id,
+        studySetId: term.studySetId,
         completed: false,
         assetUrl: term.assetUrl,
         width: 200,

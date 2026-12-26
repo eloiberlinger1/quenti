@@ -47,6 +47,8 @@ export const getHandler = async ({ ctx, input }: GetOptions) => {
               type: true,
               user: true,
               visibility: true,
+              wordLanguage: true,
+              definitionLanguage: true,
               _count: {
                 select: {
                   terms: {

@@ -34,9 +34,10 @@ import { IconX } from "@tabler/icons-react";
 
 import { ScriptFormatter } from "../../../components/script-formatter";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
+import { SpeakButton } from "../../../components/tts/speak-button";
 import { InteractivePointerSensor } from "../../../lib/dnd-kit-sensors";
 import { useTestContext } from "../../../stores/use-test-store";
-import { word } from "../../../utils/terms";
+import { sideOf, word } from "../../../utils/terms";
 import { useCardSelector } from "../use-card-selector";
 import type { CardProps } from "./common";
 
@@ -126,11 +127,17 @@ const InteractiveMatchCard: React.FC<CardProps> = ({ i }) => {
             {options.map((term) => (
               <Draggable id={term.id} key={term.id}>
                 <ExternalWrapper id={term.id}>
-                  <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
-                    <ScriptFormatter>
-                      {word(question.answerMode, term, "answer")}
-                    </ScriptFormatter>
-                  </Text>
+                  <HStack>
+                    <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
+                      <ScriptFormatter>
+                        {word(question.answerMode, term, "answer")}
+                      </ScriptFormatter>
+                    </Text>
+                    <SpeakButton
+                      text={word(question.answerMode, term, "answer")}
+                      side={sideOf(question.answerMode, "answer")}
+                    />
+                  </HStack>
                 </ExternalWrapper>
               </Draggable>
             ))}
@@ -177,13 +184,19 @@ const InteractiveMatchCard: React.FC<CardProps> = ({ i }) => {
                         {word(question.answerMode, term, "prompt")}
                       </ScriptFormatter>
                     </Text>
-                    {question.answerMode == "Word" && term.assetUrl && (
-                      <SquareAssetPreview
-                        src={term.assetUrl}
-                        size={56}
-                        rounded={8}
+                    <HStack>
+                      <SpeakButton
+                        text={word(question.answerMode, term, "prompt")}
+                        side={sideOf(question.answerMode, "prompt")}
                       />
-                    )}
+                      {question.answerMode == "Word" && term.assetUrl && (
+                        <SquareAssetPreview
+                          src={term.assetUrl}
+                          size={56}
+                          rounded={8}
+                        />
+                      )}
+                    </HStack>
                   </HStack>
                 </GridItem>
               </React.Fragment>
@@ -229,13 +242,19 @@ const ResultsMatchCard: React.FC<CardProps> = ({ i }) => {
                     {word(question.answerMode, term, "prompt")}
                   </ScriptFormatter>
                 </Text>
-                {question.answerMode == "Word" && term.assetUrl && (
-                  <SquareAssetPreview
-                    src={term.assetUrl}
-                    size={80}
-                    rounded={8}
+                <HStack alignItems="start">
+                  <SpeakButton
+                    text={word(question.answerMode, term, "prompt")}
+                    side={sideOf(question.answerMode, "prompt")}
                   />
-                )}
+                  {question.answerMode == "Word" && term.assetUrl && (
+                    <SquareAssetPreview
+                      src={term.assetUrl}
+                      size={80}
+                      rounded={8}
+                    />
+                  )}
+                </HStack>
               </Flex>
               <SimpleGrid
                 columns={{
@@ -261,18 +280,24 @@ const ResultsMatchCard: React.FC<CardProps> = ({ i }) => {
                   </Stack>
                 )}
                 <Stack>
-                  {!evaluateZone(term.id) ? (
-                    <GenericLabel>
-                      Correct{" "}
-                      {question.answerMode == "Definition"
-                        ? "definition"
-                        : "term"}
-                    </GenericLabel>
-                  ) : (
-                    <GenericLabel evaluation={evaluateZone(term.id)}>
-                      {remark(term.id)}
-                    </GenericLabel>
-                  )}
+                  <HStack spacing="0" alignItems="start">
+                    {!evaluateZone(term.id) ? (
+                      <GenericLabel>
+                        Correct{" "}
+                        {question.answerMode == "Definition"
+                          ? "definition"
+                          : "term"}
+                      </GenericLabel>
+                    ) : (
+                      <GenericLabel evaluation={evaluateZone(term.id)}>
+                        {remark(term.id)}
+                      </GenericLabel>
+                    )}
+                    <SpeakButton
+                      text={word(question.answerMode, term, "answer")}
+                      side={sideOf(question.answerMode, "answer")}
+                    />
+                  </HStack>
                   <EvaluatedTrue>
                     {word(question.answerMode, term, "answer")}
                   </EvaluatedTrue>

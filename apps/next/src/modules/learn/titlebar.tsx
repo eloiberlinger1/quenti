@@ -7,6 +7,7 @@ import { Flex, Heading, IconButton, Skeleton } from "@chakra-ui/react";
 
 import { IconArrowLeft, IconSettings } from "@tabler/icons-react";
 
+import { TTSToggleButton } from "../../components/tts/tts-toggle-button";
 import { useSet } from "../../hooks/use-set";
 import { useLearnContext } from "../../stores/use-learn-store";
 import { LearnSettingsModal } from "./learn-settings-modal";
@@ -39,6 +40,7 @@ export const Titlebar = () => {
         <Heading size="lg" textAlign="center" flex="1">
           {completed ? "Review" : `Round ${currentRound + 1}`}
         </Heading>
+        <TTSToggleButton colorScheme="blue" />
         <IconButton
           icon={<IconSettings />}
           rounded="full"

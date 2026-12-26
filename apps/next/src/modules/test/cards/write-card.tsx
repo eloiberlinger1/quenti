@@ -10,8 +10,9 @@ import { Box, HStack, Input, Stack, useColorModeValue } from "@chakra-ui/react";
 
 import { CharacterButtonWrapper } from "../../../components/special-characters";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
+import { SpeakButton } from "../../../components/tts/speak-button";
 import { useTestContext } from "../../../stores/use-test-store";
-import { richWord, word } from "../../../utils/terms";
+import { richWord, sideOf, word } from "../../../utils/terms";
 import { CortexGraded } from "../cortex-graded";
 import { useCardSelector } from "../use-card-selector";
 import type { CardProps } from "./common";
@@ -55,14 +56,19 @@ export const WriteCard: React.FC<CardProps> = ({ i, result }) => {
       <RichPromptDisplay
         label={question.answerMode == "Definition" ? "Term" : "Definition"}
         extra={
-          question.answerMode == "Word" &&
-          data.term.assetUrl && (
-            <SquareAssetPreview
-              rounded={8}
-              size={100}
-              src={data.term.assetUrl || ""}
+          <HStack alignItems="start">
+            <SpeakButton
+              text={word(question.answerMode, data.term, "prompt")}
+              side={sideOf(question.answerMode, "prompt")}
             />
-          )
+            {question.answerMode == "Word" && data.term.assetUrl && (
+              <SquareAssetPreview
+                rounded={8}
+                size={100}
+                src={data.term.assetUrl || ""}
+              />
+            )}
+          </HStack>
         }
         {...richWord(question.answerMode, data.term, "prompt")}
       />
@@ -81,12 +87,18 @@ export const WriteCard: React.FC<CardProps> = ({ i, result }) => {
               <EvaluatedTrue>{answer || ""}</EvaluatedTrue>
               {data.cortexResponse && (
                 <Stack spacing="2">
-                  <GenericLabel>
-                    Original{" "}
-                    {question.answerMode == "Definition"
-                      ? "definition"
-                      : "term"}
-                  </GenericLabel>
+                  <HStack spacing="0" alignItems="start">
+                    <GenericLabel>
+                      Original{" "}
+                      {question.answerMode == "Definition"
+                        ? "definition"
+                        : "term"}
+                    </GenericLabel>
+                    <SpeakButton
+                      text={word(question.answerMode, data.term, "answer")}
+                      side={sideOf(question.answerMode, "answer")}
+                    />
+                  </HStack>
                   <EvaluatedTrue>
                     {word(question.answerMode, data.term, "answer")}
                   </EvaluatedTrue>
@@ -97,10 +109,18 @@ export const WriteCard: React.FC<CardProps> = ({ i, result }) => {
             <Stack spacing="6">
               <EvaluatedFalse>{answer || ""}</EvaluatedFalse>
               <Stack spacing="2">
-                <GenericLabel>
-                  Correct{" "}
-                  {question.answerMode == "Definition" ? "definition" : "term"}
-                </GenericLabel>
+                <HStack spacing="0" alignItems="start">
+                  <GenericLabel>
+                    Correct{" "}
+                    {question.answerMode == "Definition"
+                      ? "definition"
+                      : "term"}
+                  </GenericLabel>
+                  <SpeakButton
+                    text={word(question.answerMode, data.term, "answer")}
+                    side={sideOf(question.answerMode, "answer")}
+                  />
+                </HStack>
                 <EvaluatedTrue>
                   {word(question.answerMode, data.term, "answer")}
                 </EvaluatedTrue>
