@@ -96,6 +96,14 @@ let config = {
       ],
     },
   ],
+  redirects: async () => [
+    {
+      // Accounts can't be created from the app
+      source: "/auth/signup",
+      destination: "/auth/login",
+      permanent: false,
+    },
+  ],
   rewrites: async () => [
     ...(await getConsoleRewrites()),
     {

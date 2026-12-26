@@ -38,8 +38,7 @@ export const CardsSortingSection = () => {
         onChange={(e) => {
           if (!authed) {
             menuEventChannel.emit("openSignup", {
-              message:
-                "Create an account for free to sort and study flashcards effectively",
+              message: "Log in to sort and study flashcards effectively",
             });
             return;
           }

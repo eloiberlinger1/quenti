@@ -101,7 +101,7 @@ const ClassResolver = ({
                         code: code.substring(1),
                       });
                     } else {
-                      await router.push(`/auth/signup?callbackUrl=/${code}`);
+                      await router.push(`/auth/login?callbackUrl=/${code}`);
                     }
                   }}
                 >

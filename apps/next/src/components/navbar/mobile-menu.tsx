@@ -206,9 +206,6 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                 href="/auth/login"
               >
                 Log in
-              </Button>{" "}
-              <Button as={Link} href="/auth/signup">
-                Sign up for free
               </Button>
             </>
           )}

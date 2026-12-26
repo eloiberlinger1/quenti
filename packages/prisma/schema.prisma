@@ -77,6 +77,7 @@ model User {
   isOrgEligible       Boolean   @default(false)
   organizationId      String?
 
+  password       UserPassword?
   accounts       Account[]
   sessions       Session[]
   studySets      StudySet[]
@@ -97,6 +98,13 @@ model User {
 
   @@index([organizationId])
   @@index([type])
+}
+
+// Separate from User, so that loading a user never includes the hash
+model UserPassword {
+  userId String @id
+  hash   String @db.VarChar(255)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model VerificationToken {

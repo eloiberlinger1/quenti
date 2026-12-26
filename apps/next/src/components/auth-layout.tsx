@@ -5,9 +5,7 @@ import React from "react";
 import { Controller, type SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { Link } from "@quenti/components";
 import { HeadSeo } from "@quenti/components/head-seo";
-import { WEBSITE_URL } from "@quenti/lib/constants/url";
 
 import {
   Box,
@@ -17,20 +15,14 @@ import {
   Fade,
   Flex,
   FormControl,
-  HStack,
+  FormErrorMessage,
+  FormLabel,
   Heading,
   Input,
   Stack,
-  Text,
   VStack,
   useColorModeValue,
 } from "@chakra-ui/react";
-
-import {
-  IconBrandGoogleFilled,
-  IconPinned,
-  IconWand,
-} from "@tabler/icons-react";
 
 import { Logo } from "../../../../packages/components/logo";
 import { LazyWrapper } from "../common/lazy-wrapper";
@@ -39,22 +31,20 @@ import { getSafeRedirectUrl } from "../lib/urls";
 import { Loading } from "./loading";
 
 export interface AuthLayoutProps {
-  mode: "login" | "signup";
   onUserExists: (callbackUrl: string) => void;
 }
 
-interface EmailFormInputs {
-  email: string;
+interface LoginFormInputs {
+  username: string;
+  password: string;
 }
 
 const schema = z.object({
-  email: z.string().email(),
+  username: z.string().trim().min(1, "Enter your username"),
+  password: z.string().min(1, "Enter your password"),
 });
 
-export const AuthLayout: React.FC<AuthLayoutProps> = ({
-  mode,
-  onUserExists,
-}) => {
+export const AuthLayout: React.FC<AuthLayoutProps> = ({ onUserExists }) => {
   const router = useRouter();
   const { event } = useTelemetry();
   const { status, data: session } = useSession();
@@ -71,15 +61,18 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
   const loading = status == "loading" || session?.user;
 
-  const emailMethods = useForm<EmailFormInputs>({
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormInputs>({
     resolver: zodResolver(schema),
     defaultValues: {
-      email: "",
+      username: "",
+      password: "",
     },
   });
-  const {
-    formState: { errors },
-  } = emailMethods;
 
   const calculateMargin = () => {
     const vh = window.innerHeight;
@@ -102,30 +95,32 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   }, []);
 
   const [margin, setMargin] = React.useState(0);
-  const [expanded, setExpanded] = React.useState(false);
-  const [animationFinished, setAnimationFinished] = React.useState(false);
-  const [magicLinkLoading, setMagicLinkLoading] = React.useState(false);
 
-  const emailInputRef = React.useRef<HTMLInputElement>(null);
+  const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
+    // On success, this refreshes the session, which triggers onUserExists
+    const result = await signIn("credentials", { ...data, redirect: false });
+    if (result?.ok) {
+      await event("login", {});
+      return;
+    }
 
-  const onSubmit: SubmitHandler<EmailFormInputs> = async (data) => {
-    setMagicLinkLoading(true);
-    await signIn("magic", {
-      email: data.email,
+    setError("password", {
+      message:
+        result?.error == "CredentialsSignin"
+          ? "Incorrect username or password"
+          : "Something went wrong, please try again",
     });
   };
 
-  const verb = mode == "signup" ? "up" : "in";
   const gradient = useColorModeValue(
     "linear(to-t, gray.50, blue.300)",
     "linear(to-t, gray.1000, blue.300)",
   );
   const gradientOpacity = useColorModeValue("0.3", "0.1");
-  const termsColor = useColorModeValue("gray.400", "gray.600");
 
   return (
     <>
-      <HeadSeo title={mode == "login" ? "Log in" : "Sign up"} />
+      <HeadSeo title="Log in" />
       <LazyWrapper>
         <Center h="100vh" w="full" position="relative">
           <Fade
@@ -170,168 +165,73 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
                   <VStack spacing="8">
                     <Logo width={24} height={24} />
                     <Heading fontSize="24px" textAlign="center">
-                      {mode == "signup"
-                        ? "Create your Quenti account"
-                        : "Welcome back"}
+                      Welcome back
                     </Heading>
                     <form
                       style={{
                         width: "100%",
                       }}
-                      onSubmit={emailMethods.handleSubmit(onSubmit)}
+                      onSubmit={handleSubmit(onSubmit)}
                     >
-                      <Stack spacing="3" w="full">
+                      <Stack spacing="4" w="full">
+                        <Controller
+                          name="username"
+                          control={control}
+                          render={({ field }) => (
+                            <FormControl isInvalid={!!errors.username}>
+                              <FormLabel fontSize="sm">Username</FormLabel>
+                              <Input
+                                {...field}
+                                autoComplete="username"
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                autoFocus
+                                minH="44px"
+                                borderColor="gray.300"
+                                _dark={{
+                                  borderColor: "gray.600",
+                                }}
+                              />
+                              <FormErrorMessage>
+                                {errors.username?.message}
+                              </FormErrorMessage>
+                            </FormControl>
+                          )}
+                        />
+                        <Controller
+                          name="password"
+                          control={control}
+                          render={({ field }) => (
+                            <FormControl isInvalid={!!errors.password}>
+                              <FormLabel fontSize="sm">Password</FormLabel>
+                              <Input
+                                {...field}
+                                type="password"
+                                autoComplete="current-password"
+                                minH="44px"
+                                borderColor="gray.300"
+                                _dark={{
+                                  borderColor: "gray.600",
+                                }}
+                              />
+                              <FormErrorMessage>
+                                {errors.password?.message}
+                              </FormErrorMessage>
+                            </FormControl>
+                          )}
+                        />
                         <Button
+                          type="submit"
+                          mt="2"
                           size="lg"
                           fontSize="sm"
                           shadow="0 4px 6px -1px rgba(0, 0, 0, 0.04),0 2px 4px -1px rgba(0, 0, 0, 0.01)"
-                          leftIcon={<IconBrandGoogleFilled size={18} />}
-                          onClick={async () => {
-                            if (mode == "signup") {
-                              await event("signup", {});
-                            } else {
-                              await event("login", {});
-                            }
-
-                            await signIn("google", {
-                              callbackUrl: safeCallbackUrl,
-                              redirect: false,
-                            });
-                          }}
+                          isLoading={isSubmitting}
                         >
-                          Sign {verb} with Google
+                          Log in
                         </Button>
-                        <Box>
-                          <Stack
-                            my={expanded ? 4 : 0}
-                            mb={expanded ? 3 : 0}
-                            h={expanded ? "74px" : "0px"}
-                            overflow="hidden"
-                            px="1"
-                            w="calc(100% + 8px)"
-                            ml="-1"
-                            transition="all 0.15s ease-in-out"
-                          >
-                            <Box
-                              top="0"
-                              w="full"
-                              minH="2px"
-                              bg="gray.100"
-                              _dark={{
-                                bg: "gray.750",
-                              }}
-                              rounded="full"
-                              mb="3"
-                            />
-                            <Controller
-                              name="email"
-                              control={emailMethods.control}
-                              render={({ field: { value, onChange } }) => (
-                                <FormControl isInvalid={!!errors.email}>
-                                  <Input
-                                    ref={emailInputRef}
-                                    value={value}
-                                    onChange={onChange}
-                                    mt="2"
-                                    minH="40px"
-                                    placeholder="Enter your email address"
-                                    fontSize="sm"
-                                    borderColor="gray.300"
-                                    _dark={{
-                                      borderColor: "gray.600",
-                                    }}
-                                  />
-                                </FormControl>
-                              )}
-                            ></Controller>
-                          </Stack>
-                          <Button
-                            w="full"
-                            size="lg"
-                            fontSize="sm"
-                            variant="outline"
-                            shadow="0 4px 6px -1px rgba(0, 0, 0, 0.04),0 2px 4px -1px rgba(0, 0, 0, 0.01)"
-                            colorScheme="gray"
-                            onClick={() => {
-                              if (!expanded) {
-                                setExpanded(true);
-                                setTimeout(() => {
-                                  setAnimationFinished(true);
-                                  emailInputRef.current?.focus();
-                                }, 200);
-                              }
-                            }}
-                            type={animationFinished ? "submit" : undefined}
-                            overflow="hidden"
-                            isLoading={magicLinkLoading}
-                          >
-                            <Stack
-                              h="48px"
-                              transform={
-                                expanded
-                                  ? "translateY(0px)"
-                                  : "translateY(-48px)"
-                              }
-                              transition="all 0.5s cubic-bezier(0.25, 1, 0.5, 1)"
-                              spacing="0"
-                            >
-                              <Center minH="48px">
-                                <HStack>
-                                  <IconWand size={16} />
-                                  <Text>Send me a magic link</Text>
-                                </HStack>
-                              </Center>
-                              <Center minH="48px">
-                                <Text>Sign {verb} with email</Text>
-                              </Center>
-                            </Stack>
-                          </Button>
-                        </Box>
                       </Stack>
                     </form>
-                    <Flex gap="6px" ml="-2px">
-                      <Box mt="2px">
-                        <IconPinned size={18} />
-                      </Box>
-                      <Stack spacing="1">
-                        <Text fontWeight={700} fontSize="sm">
-                          If Google has blocked your school&apos;s access
-                        </Text>
-                        <Text fontSize="sm" color="gray.500">
-                          No worries, sign {verb} with email instead, and
-                          we&apos;ll send you a link to instantly log in.
-                        </Text>
-                      </Stack>
-                    </Flex>
-                    {mode == "signup" && (
-                      <Text
-                        textAlign="center"
-                        fontSize="xs"
-                        color={termsColor}
-                        maxW="260px"
-                        mt="-4"
-                      >
-                        By signing up, you agree to the{" "}
-                        <Link
-                          href={`${WEBSITE_URL}/terms`}
-                          _hover={{
-                            textDecoration: "underline",
-                          }}
-                        >
-                          Privacy Policy
-                        </Link>{" "}
-                        and{" "}
-                        <Link
-                          href={`${WEBSITE_URL}/privacy`}
-                          _hover={{
-                            textDecoration: "underline",
-                          }}
-                        >
-                          Terms of Service
-                        </Link>
-                        .
-                      </Text>
-                    )}
                   </VStack>
                 </Fade>
               </Container>

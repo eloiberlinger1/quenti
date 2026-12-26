@@ -60,7 +60,7 @@ export const ActionArea = () => {
           label="Add to folder"
           icon={IconPlus}
           onClick={() => setAddToFolder(true)}
-          unauthedMessage="Create an account for free to make folders and save sets to them"
+          unauthedMessage="Log in to make folders and save sets to them"
         />
         <ActionButton
           label="Share"

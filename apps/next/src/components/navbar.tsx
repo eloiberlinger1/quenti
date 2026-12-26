@@ -12,7 +12,6 @@ import {
   AvatarBadge,
   Box,
   Button,
-  ButtonGroup,
   Flex,
   HStack,
   IconButton,
@@ -156,35 +155,17 @@ export const Navbar: React.FC = () => {
           <HStack as="nav" display={["none", "none", "flex"]} height="12">
             {session?.user && <UserMenu />}
             {status !== "loading" && !session && (
-              <ButtonGroup spacing="2">
-                <Button
-                  fontWeight={600}
-                  rounded="xl"
-                  as={Link}
-                  href="/auth/login"
-                  variant="outline"
-                  colorScheme="gray"
-                  fontSize="sm"
-                >
-                  Log in
-                </Button>
-                <Button
-                  fontWeight={600}
-                  rounded="xl"
-                  _light={{
-                    bg: "black",
-                    color: "white",
-                    _hover: {
-                      bg: "gray.800",
-                    },
-                  }}
-                  as={Link}
-                  fontSize="sm"
-                  href="/auth/signup"
-                >
-                  Sign up for free
-                </Button>
-              </ButtonGroup>
+              <Button
+                fontWeight={600}
+                rounded="xl"
+                as={Link}
+                href="/auth/login"
+                variant="outline"
+                colorScheme="gray"
+                fontSize="sm"
+              >
+                Log in
+              </Button>
             )}
           </HStack>
         </HStack>

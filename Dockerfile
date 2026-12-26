@@ -69,18 +69,29 @@ RUN set -e; \
   cd apps/next; \
   NODE_ENV=production SKIP_ENV_VALIDATION=true node ../../node_modules/next/dist/bin/next build
 
-# ---- Prisma CLI, kept in the final image to push the schema by hand ----
-FROM base AS prisma-cli
-WORKDIR /prisma
-RUN npm init -y >/dev/null && npm install --no-audit --no-fund prisma@5.5.2
+# Bundle the startup script, leaving out what's installed next to it below
+RUN bun build packages/prisma/bootstrap.ts --target=node \
+  --external prisma --external @prisma/client --outfile=/bootstrap.mjs
+
+# ---- Startup script: applies the schema and creates the default user ----
+FROM base AS bootstrap
+WORKDIR /bootstrap
+RUN npm init -y >/dev/null \
+  && npm install --no-audit --no-fund prisma@5.5.2 @prisma/client@5.5.2
 COPY packages/prisma/schema.prisma ./schema.prisma
+RUN npx prisma generate --generator client
 
 # ---- Runtime ----
 FROM base AS runner
+# Coolify runs its own healthchecks with curl
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl \
+  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production \
   HOSTNAME=0.0.0.0 \
   PORT=3000
-COPY --from=prisma-cli --chown=node:node /prisma /prisma
+COPY --from=bootstrap --chown=node:node /bootstrap /bootstrap
+COPY --from=builder --chown=node:node /bootstrap.mjs /bootstrap/bootstrap.mjs
 WORKDIR /app
 COPY --from=builder --chown=node:node /app/apps/next/.next/standalone ./
 COPY --from=builder --chown=node:node /app/apps/next/.next/static ./apps/next/.next/static
@@ -90,6 +101,7 @@ COPY --from=builder --chown=node:node /app/packages/trpc/server/static ./package
 
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/auth/providers').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-CMD ["node", "apps/next/server.js"]
+# The start period leaves time to wait for the database
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD ["curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/auth/providers"]
+CMD ["sh", "-c", "node /bootstrap/bootstrap.mjs && exec node apps/next/server.js"]

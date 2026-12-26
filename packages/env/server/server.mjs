@@ -18,10 +18,8 @@ export const env = createEnv({
       process.env.VERCEL ? z.string() : z.string().url(),
     ),
     QUENTI_ENCRYPTION_KEY: z.string().length(32),
-    GOOGLE_CLIENT_ID: z.string(),
-    GOOGLE_CLIENT_SECRET: z.string(),
-    METRICS_API_USER: z.string(),
-    METRICS_API_PASSWORD: z.string(),
+    METRICS_API_USER: z.string().optional(),
+    METRICS_API_PASSWORD: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     EMAIL_SENDER: z.string().optional(),
     USE_RESEND_PREVIEWS: z

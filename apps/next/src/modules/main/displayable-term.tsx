@@ -346,8 +346,7 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
                 onClick={() => {
                   if (!authed) {
                     menuEventChannel.emit("openSignup", {
-                      message:
-                        "Create an account for free to customize and star terms",
+                      message: "Log in to customize and star terms",
                     });
                     return;
                   }

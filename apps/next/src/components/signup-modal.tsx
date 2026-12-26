@@ -22,7 +22,7 @@ export default function SignupModal() {
 
   React.useEffect(() => {
     const handler = (args: { message?: string; callbackUrl?: string }) => {
-      setMessage(args.message || "Create a free account to continue studying");
+      setMessage(args.message || "You need to be logged in to do this");
       setCallbackUrl(args.callbackUrl);
       setIsOpen(true);
     };
@@ -46,7 +46,7 @@ export default function SignupModal() {
           <ModalCloseButton rounded="full" top="3" right="3" />
           <VStack spacing="8">
             <VStack>
-              <Modal.Heading>Sign up to continue studying</Modal.Heading>
+              <Modal.Heading>Log in to continue studying</Modal.Heading>
               <Text>{message}</Text>
             </VStack>
             <Stack>
@@ -56,27 +56,13 @@ export default function SignupModal() {
                 fontSize="sm"
                 onClick={async () =>
                   await router.push(
-                    `/auth/signup?callbackUrl=${encodeURIComponent(
-                      callbackUrl || router.asPath,
-                    )}`,
-                  )
-                }
-              >
-                Sign up for Quenti
-              </Button>
-              <Button
-                h="10"
-                variant="outline"
-                fontSize="sm"
-                onClick={async () =>
-                  await router.push(
                     `/auth/login?callbackUrl=${encodeURIComponent(
                       callbackUrl || router.asPath,
                     )}`,
                   )
                 }
               >
-                I already have an account
+                Log in
               </Button>
             </Stack>
           </VStack>

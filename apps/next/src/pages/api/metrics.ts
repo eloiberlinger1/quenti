@@ -7,6 +7,12 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
+  // Disabled unless configured
+  if (!env.METRICS_API_USER || !env.METRICS_API_PASSWORD) {
+    res.statusCode = 404;
+    return res.end("Not found");
+  }
+
   const auth = req.headers.authorization;
   // Get username and password from auth
   const [username, password] = Buffer.from(auth?.split(" ")[1] ?? "", "base64")

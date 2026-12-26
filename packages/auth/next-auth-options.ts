@@ -1,33 +1,44 @@
 import { type NextAuthOptions } from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
+import CredentialsProvider from "next-auth/providers/credentials";
 
 import { env } from "@quenti/env/server";
 import { APP_URL } from "@quenti/lib/constants/url";
 import { prisma } from "@quenti/prisma";
 
 import pjson from "../../apps/next/package.json";
-import { sendVerificationRequest } from "./magic-link";
-import { CustomPrismaAdapter } from "./prisma-adapter";
+import { verifyPassword } from "./password";
 
 const version = pjson.version;
 
 export const authOptions: NextAuthOptions = {
-  // Include user.id on session
+  // Required by CredentialsProvider. The token only identifies the user.
+  session: { strategy: "jwt" },
   callbacks: {
-    session({ session, user }) {
-      if (session.user) {
-        session.user.id = user.id;
-        session.user.username = user.username || "";
-        session.user.displayName = user.displayName;
-        session.user.type = user.type;
-        session.user.banned = !!user.bannedAt;
-        session.user.flags = user.flags;
-        session.user.completedOnboarding = user.completedOnboarding;
-        session.user.organizationId = user.organizationId;
-        session.user.isOrgEligible = user.isOrgEligible;
+    async session({ session, token }) {
+      // Always read the user from the database, so that changes to their
+      // profile (or a ban) apply immediately instead of at the next login
+      const user = await prisma.user.findUnique({
+        where: { id: token.sub ?? "" },
+      });
+      // NextAuth then clears the cookie and treats the user as logged out
+      if (!user) throw new Error("The user of this session no longer exists");
 
-        session.version = version;
-      }
+      session.user = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        image: user.image,
+        username: user.username || "",
+        displayName: user.displayName,
+        type: user.type,
+        banned: !!user.bannedAt,
+        flags: user.flags,
+        completedOnboarding: user.completedOnboarding,
+        organizationId: user.organizationId,
+        isOrgEligible: user.isOrgEligible,
+      };
+      session.version = version;
+
       return session;
     },
     redirect({ url, baseUrl }) {
@@ -55,32 +66,28 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/auth/login",
     signOut: "/",
-    newUser: "/onboarding",
-    verifyRequest: "/auth/verify",
     error: "/auth/error",
   },
-  // Configure one or more authentication providers
-  adapter: CustomPrismaAdapter(prisma),
   providers: [
-    GoogleProvider({
-      clientId: env.GOOGLE_CLIENT_ID,
-      clientSecret: env.GOOGLE_CLIENT_SECRET,
-      allowDangerousEmailAccountLinking: true,
+    CredentialsProvider({
+      credentials: {
+        username: { label: "Username or email", type: "text" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        const login = credentials?.username?.trim();
+        const password = credentials?.password;
+        if (!login || !password) return null;
+
+        const user = await prisma.user.findFirst({
+          where: { OR: [{ username: login }, { email: login }] },
+        });
+        const stored = user
+          ? await prisma.userPassword.findUnique({ where: { userId: user.id } })
+          : null;
+
+        return (await verifyPassword(password, stored?.hash)) ? user : null;
+      },
     }),
-    // @ts-expect-error Type '"email"' is not assignable
-    {
-      id: "magic",
-      type: "email",
-      sendVerificationRequest,
-    },
-    /**
-     * ...add more providers here
-     *
-     * Most other providers require a bit more work than the Discord provider.
-     * For example, the GitHub provider requires you to add the
-     * `refresh_token_expires_in` field to the Account model. Refer to the
-     * NextAuth.js docs for the provider you want to use. Example:
-     * @see https://next-auth.js.org/providers/github
-     */
   ],
 };

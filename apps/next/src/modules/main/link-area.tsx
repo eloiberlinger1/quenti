@@ -139,7 +139,7 @@ export const Linkable: React.FC<LinkableProps> = ({
         onClick={() => {
           if (authEnabled)
             menuEventChannel.emit("openSignup", {
-              message: `Create an account for free to study with ${name}`,
+              message: `Log in to study with ${name}`,
               callbackUrl: href,
             });
         }}

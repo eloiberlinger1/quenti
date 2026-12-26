@@ -8,7 +8,6 @@ export default function Login() {
 
   return (
     <AuthLayout
-      mode="login"
       onUserExists={(callback) => {
         void router.push(callback);
       }}

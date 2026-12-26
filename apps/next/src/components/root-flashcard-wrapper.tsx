@@ -89,7 +89,7 @@ export const RootFlashcardWrapper: React.FC<RootFlashcardWrapperProps> = ({
         starTerm: (term) => {
           if (!authed) {
             menuEventChannel.emit("openSignup", {
-              message: "Create an account for free to customize and star terms",
+              message: "Log in to customize and star terms",
             });
             return;
           }

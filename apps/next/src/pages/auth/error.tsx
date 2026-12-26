@@ -1,5 +1,3 @@
-import { useRouter } from "next/router";
-
 import { Link, Logo } from "@quenti/components";
 import { HeadSeo } from "@quenti/components/head-seo";
 
@@ -20,22 +18,6 @@ import { EnterWrapper } from "../../modules/auth/enter-wrapper";
 import { AuthGradient } from "../../modules/auth/gradient";
 
 export default function AuthError() {
-  const { error } = useRouter().query;
-
-  const message = () => {
-    if (error === "Verification") {
-      return (
-        <>
-          The magic link you&apos;re trying to use is no longer valid.
-          <br />
-          It may have already been used or expired.
-        </>
-      );
-    } else {
-      return <>An unknown error occurred while trying to sign you in.</>;
-    }
-  };
-
   return (
     <>
       <HeadSeo
@@ -60,7 +42,7 @@ export default function AuthError() {
                   }}
                   fontWeight={500}
                 >
-                  {message()}
+                  An unknown error occurred while trying to sign you in.
                 </Text>
                 <Button
                   variant="ghost"
