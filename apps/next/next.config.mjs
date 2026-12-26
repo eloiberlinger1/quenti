@@ -1,7 +1,7 @@
 import { withHighlightConfig } from "@highlight-run/next/config";
 import { withAxiom } from "next-axiom";
 import nextBuildId from "next-build-id";
-import { dirname } from "path";
+import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
 // @ts-check
@@ -41,8 +41,12 @@ const getConsoleRewrites = async () => {
 
 /** @type {import("next").NextConfig} */
 let config = {
+  // Self-contained server bundle for the Docker image
+  output: "standalone",
   generateBuildId: () => nextBuildId({ dir: __dirname }),
   experimental: {
+    // Trace files from the monorepo root so workspace packages are included
+    outputFileTracingRoot: join(__dirname, "../../"),
     optimizePackageImports: [
       "@quenti/components",
       "@tabler/icons-react",
