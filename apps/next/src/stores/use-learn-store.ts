@@ -16,6 +16,9 @@ import type { LearnMode, StudySetAnswerMode } from "@quenti/prisma/client";
 
 import { word } from "../utils/terms";
 
+const normalizeAnswer = (answer: string) =>
+  answer.replace(/\s+/g, " ").trim().toLowerCase();
+
 export interface LearnStoreProps {
   mode: LearnMode;
   answerMode: StudySetAnswerMode;
@@ -300,26 +303,48 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
               const distractorIds = term.distractors
                 .filter((x) => x.type == answerMode)
                 .map((x) => x.distractingId);
-              const distractors = state.allTerms.filter((x) =>
+              const preferredDistractors = state.allTerms.filter((x) =>
                 distractorIds.includes(x.id),
               );
+              const candidates = preferredDistractors.concat(
+                shuffleArray([...state.allTerms]),
+              );
+              const distractors: TermWithDistractors[] = [];
+              const seenIds = new Set([term.id]);
+              const seenAnswers = new Set([
+                normalizeAnswer(word(answerMode, term, "answer")),
+              ]);
 
-              const choices = shuffleArray(distractors.concat(term));
+              for (const candidate of candidates) {
+                const answer = normalizeAnswer(
+                  word(answerMode, candidate, "answer"),
+                );
+                if (seenIds.has(candidate.id) || seenAnswers.has(answer))
+                  continue;
 
-              return {
-                answerMode,
-                choices,
-                term,
-                type: "choice",
-              };
-            } else {
-              return {
-                answerMode,
-                choices: [],
-                term,
-                type: "write",
-              };
+                seenIds.add(candidate.id);
+                seenAnswers.add(answer);
+                distractors.push(candidate);
+                if (distractors.length === 3) break;
+              }
+
+              const choices = shuffleArray([term, ...distractors]);
+              if (choices.length > 1) {
+                return {
+                  answerMode,
+                  choices,
+                  term,
+                  type: "choice",
+                };
+              }
             }
+
+            return {
+              answerMode,
+              choices: [],
+              term,
+              type: "write",
+            };
           });
 
           const hasMissedTerms = !!state.studiableTerms.find(
