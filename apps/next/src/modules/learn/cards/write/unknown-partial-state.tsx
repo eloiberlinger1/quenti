@@ -65,6 +65,8 @@ export const UnknownPartialState: React.FC<UnknownPartialStateProps> = ({
 
   const onRequireAll = () => {
     setMultipleAnswerMode("All");
+    // Read first, since this increments it
+    const incorrectCount = active.term.incorrectCount + 1;
     incorrectFromUnknown(active.term.id);
 
     void (async () => {
@@ -79,7 +81,7 @@ export const UnknownPartialState: React.FC<UnknownPartialStateProps> = ({
         mode: "Learn",
         correctness: -1,
         appearedInRound: active.term.appearedInRound || 0,
-        incorrectCount: active.term.incorrectCount + 1,
+        incorrectCount,
       });
     })();
   };
@@ -242,7 +244,7 @@ const PartialShotcutLayer: React.FC<PartialShotcutLayerProps> = ({
     ctrlKey: false,
     allowInput: true,
   });
-  useShortcut(["2"], () => onRequireAll, {
+  useShortcut(["2"], onRequireAll, {
     ctrlKey: false,
     allowInput: true,
   });

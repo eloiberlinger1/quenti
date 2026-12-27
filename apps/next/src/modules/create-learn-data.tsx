@@ -36,7 +36,7 @@ export const CreateLearnData: React.FC<React.PropsWithChildren> = ({
         };
       })
       .sort((a, b) =>
-        a.studiableRank && b.studiableRank
+        a.studiableRank != null && b.studiableRank != null
           ? a.studiableRank - b.studiableRank
           : a.rank - b.rank,
       );

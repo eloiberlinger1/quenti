@@ -1,28 +1,30 @@
 import { AnimatePresence, motion } from "framer-motion";
+import React from "react";
 
 import { api } from "@quenti/trpc";
 
 import { Box, Button, Container, Flex, Text } from "@chakra-ui/react";
 
 import { useAuthedSet } from "../../hooks/use-set";
-import { useLearnContext } from "../../stores/use-learn-store";
+import { LearnContext, useLearnContext } from "../../stores/use-learn-store";
 import { AnyKeyPressLayer } from "./any-key-press-layer";
 
 export const ActionBar = () => {
   const { container } = useAuthedSet();
   const status = useLearnContext((s) => s.status);
   const roundSummary = useLearnContext((s) => s.roundSummary);
-  const roundTimeline = useLearnContext((s) => s.roundTimeline);
-  const roundCounter = useLearnContext((s) => s.roundCounter);
-  const acknowledgeIncorrect = useLearnContext((s) => s.acknowledgeIncorrect);
-  const nextRound = useLearnContext((s) => s.nextRound);
+  const store = React.useContext(LearnContext)!;
 
   const put = api.studiableTerms.put.useMutation();
 
   const handleAcknowledgeIncorrect = () => {
+    const { roundTimeline, roundCounter, acknowledgeIncorrect } =
+      store.getState();
+    const active = roundTimeline[roundCounter]!;
+    // Read first, since acknowledging increments it
+    const incorrectCount = active.term.incorrectCount + 1;
     acknowledgeIncorrect();
 
-    const active = roundTimeline[roundCounter]!;
     if (active.type == "write") {
       void (async () =>
         await put.mutateAsync({
@@ -31,7 +33,7 @@ export const ActionBar = () => {
           mode: "Learn",
           correctness: -1,
           appearedInRound: active.term.appearedInRound || 0,
-          incorrectCount: active.term.incorrectCount + 1,
+          incorrectCount,
         }))();
     }
   };
@@ -39,7 +41,11 @@ export const ActionBar = () => {
   const visible = status == "incorrect" || !!roundSummary;
 
   const handleAction = () => {
-    status == "incorrect" ? handleAcknowledgeIncorrect() : nextRound();
+    // Not from this render, since the button can still be pressed with outdated
+    // props while the bar is sliding away
+    const { status, roundSummary, nextRound } = store.getState();
+    if (status == "incorrect") handleAcknowledgeIncorrect();
+    else if (roundSummary) nextRound();
   };
 
   return (

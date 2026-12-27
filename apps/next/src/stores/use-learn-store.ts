@@ -4,6 +4,7 @@ import { subscribeWithSelector } from "zustand/middleware";
 
 import type {
   Question,
+  QuestionType,
   RoundSummary,
   StudiableTermWithDistractors,
   TermWithDistractors,
@@ -18,6 +19,33 @@ import { word } from "../utils/terms";
 
 const normalizeAnswer = (answer: string) =>
   answer.replace(/\s+/g, " ").trim().toLowerCase();
+
+/** New terms are mostly recognized, and only sometimes recalled */
+const NEW_TERM_TYPES: QuestionType[] = [
+  "choice",
+  "flashcard",
+  "write",
+  "choice",
+];
+/** Terms that were already answered correctly once have to be recalled */
+const FAMILIAR_TERM_TYPES: QuestionType[] = ["write", "flashcard"];
+
+/** Splits `count` questions evenly over the types, in a random order */
+const mixTypes = (types: QuestionType[], count: number) =>
+  shuffleArray(
+    Array.from({ length: count }, (_, i) => types[i % types.length]!),
+  );
+
+const randomSide = (): StudySetAnswerMode =>
+  Math.random() < 0.5 ? "Definition" : "Word";
+
+/** The correctness of a term after answering the question correctly */
+export const correctnessAfter = ({ type, term }: Question) => {
+  if (type == "write") return 2;
+  // Self-graded, so it takes two of these to master a term
+  if (type == "flashcard") return term.correctness == 1 ? 2 : 1;
+  return 1;
+};
 
 export interface LearnStoreProps {
   mode: LearnMode;
@@ -128,7 +156,7 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
         setTimeout(() => {
           set((state) => {
             const active = state.roundTimeline[state.roundCounter]!;
-            active.term.correctness = active.type == "choice" ? 1 : 2;
+            active.term.correctness = correctnessAfter(active);
 
             state.endQuestionCallback(true);
             return {};
@@ -226,7 +254,7 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
 
         set((state) => {
           const active = state.roundTimeline[state.roundCounter]!;
-          active.term.correctness = active.type == "choice" ? 1 : 2;
+          active.term.correctness = correctnessAfter(active);
 
           state.endQuestionCallback(true);
           return {};
@@ -268,21 +296,15 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
           const familiarTerms = state.studiableTerms.filter(
             (x) => x.correctness == 1,
           );
-          const familiarTermsWithRound = familiarTerms.map((x) => {
-            if (x.appearedInRound === undefined)
-              throw new Error("No round information for familiar term!");
-            return x;
-          });
+          const isDue = (x: StudiableTermWithDistractors) =>
+            currentRound - (x.appearedInRound ?? 0) >= 2;
 
           const termsThisRound = incorrectTerms
-            .concat(
-              // Add the familiar terms that haven't been seen at least 2 rounds ago
-              familiarTermsWithRound.filter(
-                (x) => currentRound - x.appearedInRound! >= 2,
-              ),
-            )
+            // Add the familiar terms that were last seen at least 2 rounds ago
+            .concat(familiarTerms.filter(isDue))
             .concat(unstudied)
-            .concat(familiarTerms) // Add the rest of the familar terms if there's nothing else left
+            // Add the rest of the familiar terms if there's nothing else left
+            .concat(familiarTerms.filter((x) => !isDue(x)))
             .slice(0, LEARN_TERMS_IN_ROUND);
 
           // For each term that hasn't been seen (correctness == 0), set the round it appeared in as the current round
@@ -290,16 +312,26 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
             if (x.correctness == 0) x.appearedInRound = currentRound;
           });
 
-          const roundTimeline: Question[] = termsThisRound.map((term) => {
-            const choice = term.correctness < 1;
-            const answerMode: StudySetAnswerMode =
-              state.answerMode != "Both"
-                ? state.answerMode
-                : Math.random() < 0.5
-                  ? "Definition"
-                  : "Word";
+          const numFamiliar = termsThisRound.filter(
+            (x) => x.correctness == 1,
+          ).length;
+          const familiarTypes = mixTypes(FAMILIAR_TERM_TYPES, numFamiliar);
+          const newTypes = mixTypes(
+            NEW_TERM_TYPES,
+            termsThisRound.length - numFamiliar,
+          );
 
-            if (choice) {
+          const roundTimeline: Question[] = termsThisRound.map((term) => {
+            const type = (
+              term.correctness == 1 ? familiarTypes : newTypes
+            ).pop()!;
+            // Flashcards are always turned in both directions
+            const answerMode =
+              state.answerMode == "Both" || type == "flashcard"
+                ? randomSide()
+                : state.answerMode;
+
+            if (type == "choice") {
               const distractorIds = term.distractors
                 .filter((x) => x.type == answerMode)
                 .map((x) => x.distractingId);
@@ -343,7 +375,11 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
               answerMode,
               choices: [],
               term,
-              type: "write",
+              // There's nothing to type if the answer is only an image
+              type:
+                type == "flashcard" || !word(answerMode, term, "answer").trim()
+                  ? "flashcard"
+                  : "write",
             };
           });
 
