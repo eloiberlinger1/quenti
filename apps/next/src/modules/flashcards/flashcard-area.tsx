@@ -5,6 +5,7 @@ import { shuffleArray } from "@quenti/lib/array";
 import { RootFlashcardWrapper } from "../../components/root-flashcard-wrapper";
 import { useSetFolderUnison } from "../../hooks/use-set-folder-unison";
 import { useContainerContext } from "../../stores/use-container-store";
+import { useFlashcardHeight } from "./viewport-height";
 
 export const FlashcardArea = () => {
   const { terms } = useSetFolderUnison();
@@ -22,11 +23,7 @@ export const FlashcardArea = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shuffle, JSON.stringify(_termOrder)]);
 
-  return (
-    <RootFlashcardWrapper
-      h="max(calc(100vh - 240px), 560px)"
-      terms={terms}
-      termOrder={termOrder}
-    />
-  );
+  const h = useFlashcardHeight();
+
+  return <RootFlashcardWrapper h={h} terms={terms} termOrder={termOrder} />;
 };

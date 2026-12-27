@@ -45,6 +45,8 @@ export const TitleBar = () => {
             rounded="full"
             variant="ghost"
             colorScheme="gray"
+            minW="44px"
+            minH="44px"
           />
         </Flex>
       </Flex>

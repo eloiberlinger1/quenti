@@ -1,4 +1,9 @@
-import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useAnimationControls,
+  useReducedMotion,
+} from "framer-motion";
 import throttle from "lodash.throttle";
 import React from "react";
 
@@ -15,12 +20,14 @@ import { Flashcard } from "./flashcard";
 import { RootFlashcardContext } from "./root-flashcard-wrapper";
 import { SortFlashcardProgress } from "./sort-flashcard-progress";
 import { SortableShortcutLayer } from "./sortable-shortcut-layer";
+import { useFlashcardSwipe } from "./use-flashcard-swipe";
 
 export const SortFlashcardWrapper = () => {
   const { id, container, entityType } = useSetFolderUnison();
   const setIsDirty = useSetPropertiesStore((s) => s.setIsDirty);
   const { h, editTerm, starTerm } = React.useContext(RootFlashcardContext);
   const controls = useAnimationControls();
+  const reduceMotion = useReducedMotion();
 
   const starredTerms = useContainerContext((s) => s.starredTerms);
   const cardsAnswerWith = useContainerContext((s) => s.cardsAnswerWith);
@@ -65,14 +72,21 @@ export const SortFlashcardWrapper = () => {
   const [state, setState] = React.useState<"stillLearning" | "known">();
 
   const allowAnimation = React.useCallback(() => {
+    if (reduceMotion) return;
     setHasUserEngaged(true);
     requestAnimationFrame(() => {
       setHasUserEngaged(false);
     });
-  }, []);
+  }, [reduceMotion]);
 
   const flipCard = async (id: string) => {
     if (!visibleFlashcards.find((f) => f.id == id)) return;
+
+    if (reduceMotion) {
+      visibleFlashcards[0]!.isFlipped = !visibleFlashcards[0]!.isFlipped;
+      setVisibleFlashcards(Array.from(visibleFlashcards));
+      return;
+    }
 
     await controls.start({
       rotateX: 90,
@@ -122,6 +136,13 @@ export const SortFlashcardWrapper = () => {
     throttle(markCard, 200, { trailing: false }),
     [currentRound],
   );
+
+  // Swiping right marks the card as known, swiping left as still learning
+  const { dragProps, onPointerDownCapture, handleCardClick } =
+    useFlashcardSwipe({
+      onSwipeLeft: () => markCardCallback(term!, false),
+      onSwipeRight: () => markCardCallback(term!, true),
+    });
 
   const goBack = () => {
     const newIndex = index - 1;
@@ -216,7 +237,9 @@ export const SortFlashcardWrapper = () => {
                 transformOrigin: "center",
                 scale: 1,
               }}
-              onClick={() => flipCard(t.id)}
+              onClick={handleCardClick(() => void flipCard(t.id))}
+              onPointerDownCapture={onPointerDownCapture}
+              {...dragProps}
               exit={
                 hasUserEngaged
                   ? {

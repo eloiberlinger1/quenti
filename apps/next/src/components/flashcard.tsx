@@ -82,7 +82,18 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   const containerHeight = term.assetUrl ? "50%" : undefined;
 
   return (
-    <Card w="full" h={h} rounded="xl" shadow="xl" overflow="hidden">
+    <Card
+      w="full"
+      h={h}
+      rounded="xl"
+      shadow="xl"
+      overflow="hidden"
+      // Let horizontal swipes reach the swipe handler instead of being
+      // claimed by native scrolling (the scrollable text would otherwise
+      // cancel the pointer events mid-gesture). Vertical scrolling and
+      // pinch zoom keep working natively.
+      sx={{ "&, & *": { touchAction: "pan-y pinch-zoom" } }}
+    >
       <Box
         bg="orange.300"
         height="1"
