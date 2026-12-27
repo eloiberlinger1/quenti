@@ -19,6 +19,7 @@ import { SquareAssetPreview } from "../../components/terms/square-asset-preview"
 import { SpeakButton } from "../../components/tts/speak-button";
 import { useLearnContext } from "../../stores/use-learn-store";
 import { richWord, sideOf, word } from "../../utils/terms";
+import { BOTTOM_BAR_SPACE } from "./bottom-bar";
 import { ChoiceCard } from "./cards/choice";
 import { FlashcardCard } from "./cards/flashcard";
 import { WriteCard } from "./cards/write";
@@ -28,9 +29,13 @@ export const InteractionCard = () => {
   const roundCounter = useLearnContext((s) => s.roundCounter);
   if (!active) return null;
 
-  // A missed term can come right back, so its id alone isn't enough
+  // A missed term can come right back, so its id alone isn't enough. Settings
+  // can also change how it's asked.
   return (
-    <QuestionCard key={`${roundCounter}-${active.term.id}`} active={active} />
+    <QuestionCard
+      key={`${roundCounter}-${active.term.id}-${active.type}-${active.answerMode}`}
+      active={active}
+    />
   );
 };
 
@@ -44,18 +49,22 @@ const QuestionCard: React.FC<{ active: Question }> = ({ active }) => {
   const correctColor = useColorModeValue("#38a169", "#68d391");
   const incorrectColor = useColorModeValue("#e53e3e", "#fc8181");
   const neutralColor = useColorModeValue("#0042da", "#7ea6ff");
+  const almostColor = useColorModeValue("#e67200", "#ffbf7d");
 
   const [flipped, setFlipped] = React.useState(false);
   const visible = flipped ? "answer" : "prompt";
   const side = sideOf(active.answerMode, visible);
   const flip = () => setFlipped((f) => !f);
 
+  // The last question could have been scrolled down
+  React.useEffect(() => window.scrollTo(0, 0), []);
+
   return (
     <motion.div
       initial={{ translateY: -20, opacity: 0.5 }}
       animate={{ translateY: 0, opacity: 1 }}
       style={{
-        marginBottom: 100,
+        paddingBottom: BOTTOM_BAR_SPACE,
       }}
     >
       <Card
@@ -97,7 +106,9 @@ const QuestionCard: React.FC<{ active: Question }> = ({ active }) => {
                   ? correctColor
                   : status == "incorrect"
                     ? incorrectColor
-                    : neutralColor
+                    : status == "accentSlip"
+                      ? almostColor
+                      : neutralColor
               }`}
               opacity="0.2"
               zIndex={300}
@@ -125,7 +136,11 @@ const QuestionCard: React.FC<{ active: Question }> = ({ active }) => {
           >
             <Box height="1" w="full" bg="orange.300" />
           </motion.div>
-          <Stack spacing={6} px="8" py="6">
+          <Stack
+            spacing={{ base: 3, md: 6 }}
+            px={{ base: 5, md: 8 }}
+            py={{ base: 4, md: 6 }}
+          >
             <HStack spacing="3">
               <Text textColor="gray.500" fontSize="sm" fontWeight={600}>
                 {side == "word" ? "Term" : "Definition"}
@@ -148,7 +163,7 @@ const QuestionCard: React.FC<{ active: Question }> = ({ active }) => {
               </Box>
             </HStack>
             <Box
-              minH={{ base: "60px", md: "140px" }}
+              minH={{ base: "48px", md: "140px" }}
               {...(active.type == "flashcard" && {
                 cursor: "pointer",
                 onClick: flip,

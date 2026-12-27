@@ -7,6 +7,11 @@ import type {
 } from "@quenti/interfaces/studiable-term";
 
 import { useAuthedSet } from "../hooks/use-set";
+import { useContainerContext } from "../stores/use-container-store";
+import {
+  getEnabledTypes,
+  useLearnSettingsStore,
+} from "../stores/use-learn-settings-store";
 import {
   LearnContext,
   type LearnStore,
@@ -17,10 +22,14 @@ export const CreateLearnData: React.FC<React.PropsWithChildren> = ({
   children,
 }) => {
   const { terms, container } = useAuthedSet();
+  const answerWith = useContainerContext((s) => s.answerWith);
+  const disabledTypes = useLearnSettingsStore((s) => s.disabledTypes);
 
   const storeRef = React.useRef<LearnStore>();
   if (!storeRef.current) {
-    storeRef.current = createLearnStore();
+    storeRef.current = createLearnStore({
+      questionTypes: getEnabledTypes(disabledTypes),
+    });
 
     const studiable = container.studiableTerms.filter((s) => s.mode == "Learn");
 
@@ -56,12 +65,22 @@ export const CreateLearnData: React.FC<React.PropsWithChildren> = ({
       .getState()
       .initialize(
         container.learnMode,
-        container.answerWith,
+        answerWith,
         learnTerms as StudiableTermWithDistractors[],
         terms as TermWithDistractors[],
         container.learnRound,
       );
   }
+
+  // Changed settings take effect without starting over
+  React.useEffect(() => {
+    storeRef.current?.getState().setAnswerMode(answerWith);
+  }, [answerWith]);
+  React.useEffect(() => {
+    storeRef.current
+      ?.getState()
+      .setQuestionTypes(getEnabledTypes(disabledTypes));
+  }, [disabledTypes]);
 
   return (
     <LearnContext.Provider value={storeRef.current}>

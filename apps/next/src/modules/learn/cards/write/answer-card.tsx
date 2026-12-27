@@ -39,8 +39,8 @@ export const AnswerCard: React.FC<AnswerCardProps> = ({
   return (
     <Box
       w="full"
-      px="8"
-      py="4"
+      px={{ base: 4, md: 8 }}
+      py={{ base: 3, md: 4 }}
       border="2px"
       borderColor={
         correct ? correctColor : !skipped ? incorrectColor : skipBorderColor

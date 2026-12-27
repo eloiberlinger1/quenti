@@ -1,4 +1,3 @@
-import { diffChars } from "diff";
 import { motion, useAnimationControls } from "framer-motion";
 import levenshtein from "js-levenshtein";
 import { useSession } from "next-auth/react";
@@ -20,6 +19,7 @@ import { useAuthedSet } from "../../../../hooks/use-set";
 import { useLearnContext } from "../../../../stores/use-learn-store";
 import { sideOf, word } from "../../../../utils/terms";
 import { AnswerCard } from "./answer-card";
+import { AnswerDiff } from "./answer-diff";
 
 export interface IncorrectStateProps {
   active: Question;
@@ -86,9 +86,6 @@ export const IncorrectState: React.FC<IncorrectStateProps> = ({
     setTimeout(() => setCheckVisible(true), 1000);
   }, [controls]);
 
-  const diff = guess
-    ? diffChars(guess, word(active.answerMode, active.term, "answer"))
-    : [];
   const showDiff = guess
     ? levenshtein(guess, word(active.answerMode, active.term, "answer")) <= 3
     : false;
@@ -115,6 +112,7 @@ export const IncorrectState: React.FC<IncorrectStateProps> = ({
             {guess && (
               <Button
                 size="sm"
+                h={{ base: 11, md: 8 }}
                 flexShrink="0"
                 variant="ghost"
                 fontSize="xs"
@@ -155,17 +153,10 @@ export const IncorrectState: React.FC<IncorrectStateProps> = ({
               text={
                 <>
                   {showDiff ? (
-                    diff.map((x, i) =>
-                      x.added && x.value.length <= 3 ? (
-                        <b key={i}>
-                          <ScriptFormatter>{x.value}</ScriptFormatter>
-                        </b>
-                      ) : x.removed ? (
-                        ""
-                      ) : (
-                        <ScriptFormatter>{x.value}</ScriptFormatter>
-                      ),
-                    )
+                    <AnswerDiff
+                      guess={guess!}
+                      answer={word(active.answerMode, active.term, "answer")}
+                    />
                   ) : (
                     <ScriptFormatter>
                       {word(active.answerMode, active.term, "answer")}
