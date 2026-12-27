@@ -42,13 +42,14 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
   const { available, isPlaying, speak, stop } = useTTS();
   const { language, override } = useTermLanguage(side, studySetId);
 
-  const play = () => {
+  const play = (afterAnswer = false) => {
     const value = typeof text == "string" ? text : text();
     speak(
       value,
       override && !explicitLanguage
         ? toSpeechTag(override)
         : resolveSpeechTag(value, explicitLanguage ?? language),
+      afterAnswer,
     );
   };
 
@@ -74,7 +75,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
     const timeout = setTimeout(() => {
       previous.current = current;
       const { autoPlay, autoPlayFlip } = useTTSStore.getState();
-      if (isFlip ? autoPlayFlip : autoPlay) play();
+      if (isFlip ? autoPlayFlip : autoPlay) play(!isFlip);
     });
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps

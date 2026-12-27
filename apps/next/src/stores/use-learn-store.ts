@@ -2,6 +2,7 @@ import React from "react";
 import { createStore, useStore } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
+import { normalizeCharacters } from "@quenti/core/evaluator";
 import type {
   Question,
   QuestionType,
@@ -36,20 +37,160 @@ const mixTypes = (types: QuestionType[], count: number) =>
     Array.from({ length: count }, (_, i) => types[i % types.length]!),
   );
 
+export const QUESTION_TYPES: QuestionType[] = ["choice", "write", "flashcard"];
+
 const randomSide = (): StudySetAnswerMode =>
   Math.random() < 0.5 ? "Definition" : "Word";
 
 /** The correctness of a term after answering the question correctly */
 export const correctnessAfter = ({ type, term }: Question) => {
   if (type == "write") return 2;
-  // Self-graded, so it takes two of these to master a term
-  if (type == "flashcard") return term.correctness == 1 ? 2 : 1;
-  return 1;
+  // Easy to guess or self-graded, so it takes two of these to master a term
+  return term.correctness == 1 ? 2 : 1;
+};
+
+/** Characters that aren't on every keyboard, from one side of the terms */
+const findSpecialCharacters = (
+  terms: StudiableTermWithDistractors[],
+  answerMode: StudySetAnswerMode,
+) =>
+  Array.from(
+    new Set(
+      terms.flatMap((term) =>
+        [
+          ...normalizeCharacters(word(answerMode, term, "answer")).matchAll(
+            SPECIAL_CHAR_REGEXP,
+          ),
+        ].flatMap((x) => Array.from(x[0])),
+      ),
+    ),
+  ).sort();
+
+const createChoices = (
+  term: StudiableTermWithDistractors,
+  allTerms: TermWithDistractors[],
+  answerMode: StudySetAnswerMode,
+) => {
+  const distractorIds = term.distractors
+    .filter((x) => x.type == answerMode)
+    .map((x) => x.distractingId);
+  const preferredDistractors = allTerms.filter((x) =>
+    distractorIds.includes(x.id),
+  );
+  const candidates = preferredDistractors.concat(shuffleArray([...allTerms]));
+  const distractors: TermWithDistractors[] = [];
+  const seenIds = new Set([term.id]);
+  const seenAnswers = new Set([
+    normalizeAnswer(word(answerMode, term, "answer")),
+  ]);
+
+  for (const candidate of candidates) {
+    const answer = normalizeAnswer(word(answerMode, candidate, "answer"));
+    if (seenIds.has(candidate.id) || seenAnswers.has(answer)) continue;
+
+    seenIds.add(candidate.id);
+    seenAnswers.add(answer);
+    distractors.push(candidate);
+    if (distractors.length === 3) break;
+  }
+
+  return shuffleArray([term, ...distractors]);
+};
+
+type PlanOptions = Pick<
+  LearnStoreProps,
+  "answerMode" | "allTerms" | "questionTypes"
+>;
+
+const createQuestion = (
+  term: StudiableTermWithDistractors,
+  preferredType: QuestionType,
+  { answerMode: chosenMode, allTerms, questionTypes }: PlanOptions,
+): Question => {
+  // Flashcards are always turned in both directions
+  const answerMode =
+    chosenMode == "Both" || preferredType == "flashcard"
+      ? randomSide()
+      : chosenMode;
+
+  const choices = createChoices(term, allTerms, answerMode);
+  const isPossible = (type: QuestionType) => {
+    if (type == "choice") return choices.length > 1;
+    // There's nothing to type if the answer is only an image
+    if (type == "write") return !!word(answerMode, term, "answer").trim();
+    return true;
+  };
+
+  // A flashcard always works, even if it's turned off
+  const type =
+    [
+      preferredType,
+      ...(["write", "flashcard", "choice"] as const).filter((x) =>
+        questionTypes.includes(x),
+      ),
+    ].find(isPossible) ?? "flashcard";
+
+  return { answerMode, choices: type == "choice" ? choices : [], term, type };
+};
+
+const planQuestions = (
+  terms: StudiableTermWithDistractors[],
+  options: PlanOptions,
+) => {
+  const enabled = (types: QuestionType[]) => {
+    const filtered = types.filter((x) => options.questionTypes.includes(x));
+    return filtered.length ? filtered : options.questionTypes;
+  };
+
+  const numFamiliar = terms.filter((x) => x.correctness == 1).length;
+  const familiarTypes = mixTypes(enabled(FAMILIAR_TERM_TYPES), numFamiliar);
+  const newTypes = mixTypes(
+    enabled(NEW_TERM_TYPES),
+    terms.length - numFamiliar,
+  );
+
+  return terms.map((term) =>
+    createQuestion(
+      term,
+      (term.correctness == 1 ? familiarTypes : newTypes).pop()!,
+      options,
+    ),
+  );
+};
+
+/** Applies changed settings to the questions that weren't answered yet */
+const replan = (state: LearnStoreProps): Partial<LearnStoreProps> => {
+  if (state.completed || state.roundSummary) return {};
+
+  // The result of the current question may still be showing
+  const start = state.roundCounter + (state.status ? 1 : 0);
+  const upcoming = state.roundTimeline.slice(start);
+  const questions = planQuestions(
+    upcoming.map((x) => x.term as StudiableTermWithDistractors),
+    state,
+  );
+
+  const current = upcoming[0];
+  if (
+    current &&
+    !state.status &&
+    state.questionTypes.includes(current.type) &&
+    (current.type == "flashcard" ||
+      state.answerMode == "Both" ||
+      state.answerMode == current.answerMode)
+  )
+    questions[0] = current;
+
+  return {
+    roundTimeline: state.roundTimeline.slice(0, start).concat(questions),
+  };
 };
 
 export interface LearnStoreProps {
   mode: LearnMode;
   answerMode: StudySetAnswerMode;
+  /** The types that are turned on, always at least one */
+  questionTypes: QuestionType[];
   studiableTerms: StudiableTermWithDistractors[];
   allTerms: TermWithDistractors[];
   numTerms: number;
@@ -58,10 +199,11 @@ export interface LearnStoreProps {
   roundProgress: number;
   roundCounter: number;
   roundTimeline: Question[];
-  specialCharacters: string[];
+  /** For typing the answers of each answer mode */
+  specialCharacters: { Word: string[]; Definition: string[] };
   feedbackBank: { correct: string[]; incorrect: string[] };
   answered?: string;
-  status?: "correct" | "incorrect" | "unknownPartial";
+  status?: "correct" | "incorrect" | "accentSlip" | "unknownPartial";
   roundSummary?: RoundSummary;
   completed: boolean;
   hasMissedTerms?: boolean;
@@ -76,9 +218,14 @@ interface LearnState extends LearnStoreProps {
     allTerms: TermWithDistractors[],
     round: number,
   ) => void;
+  setAnswerMode: (answerMode: StudySetAnswerMode) => void;
+  setQuestionTypes: (questionTypes: QuestionType[]) => void;
   answerCorrectly: (termId: string) => void;
   answerIncorrectly: (termId: string) => void;
   acknowledgeIncorrect: () => void;
+  /** Only the accents were wrong, see `acknowledgeAccentSlip` */
+  answerAccentSlip: () => void;
+  acknowledgeAccentSlip: () => void;
   answerUnknownPartial: () => void;
   overrideCorrect: () => void;
   endQuestionCallback: (correct: boolean) => void;
@@ -94,6 +241,7 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
   const DEFAULT_PROPS: LearnStoreProps = {
     mode: "Learn",
     answerMode: "Definition",
+    questionTypes: QUESTION_TYPES,
     studiableTerms: [],
     allTerms: [],
     numTerms: 0,
@@ -102,7 +250,7 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
     roundProgress: 0,
     roundCounter: 0,
     roundTimeline: [],
-    specialCharacters: [],
+    specialCharacters: { Word: [], Definition: [] },
     feedbackBank: { correct: CORRECT, incorrect: INCORRECT },
     completed: false,
   };
@@ -112,25 +260,6 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
       ...DEFAULT_PROPS,
       ...initProps,
       initialize: (mode, answerMode, studiableTerms, allTerms, round) => {
-        const words =
-          answerMode != "Both"
-            ? studiableTerms.map((x) => word(answerMode, x, "answer"))
-            : studiableTerms.map((x) => [x.word, x.definition]).flat();
-
-        const specialCharacters = Array.from(
-          new Set(
-            words
-              .map((word) =>
-                [...word.matchAll(SPECIAL_CHAR_REGEXP)]
-                  .map((x) => Array.from(x))
-                  .flat(),
-              )
-              .flat()
-              .map((x) => x.split(""))
-              .flat(),
-          ),
-        );
-
         set({
           mode,
           answerMode,
@@ -138,13 +267,33 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
           allTerms,
           numTerms: studiableTerms.length,
           currentRound: round,
-          specialCharacters,
+          specialCharacters: {
+            Word: findSpecialCharacters(studiableTerms, "Word"),
+            Definition: findSpecialCharacters(studiableTerms, "Definition"),
+          },
         });
 
         set((state) => {
           state.nextRound(true);
           return {};
         });
+      },
+      setAnswerMode: (answerMode) => {
+        set((state) =>
+          state.answerMode == answerMode
+            ? {}
+            : { answerMode, ...replan({ ...state, answerMode }) },
+        );
+      },
+      setQuestionTypes: (questionTypes) => {
+        set((state) =>
+          !questionTypes.length ||
+          QUESTION_TYPES.every(
+            (x) => questionTypes.includes(x) == state.questionTypes.includes(x),
+          )
+            ? {}
+            : { questionTypes, ...replan({ ...state, questionTypes }) },
+        );
       },
       answerCorrectly: (termId) => {
         set({
@@ -184,6 +333,18 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
           active.term.incorrectCount++;
 
           state.endQuestionCallback(false);
+          return {};
+        });
+      },
+      answerAccentSlip: () => {
+        set({ status: "accentSlip", prevTermWasIncorrect: false });
+      },
+      acknowledgeAccentSlip: () => {
+        set((state) => {
+          // Right, but not mastered until it's typed with the accents
+          state.roundTimeline[state.roundCounter]!.term.correctness = 1;
+
+          state.endQuestionCallback(true);
           return {};
         });
       },
@@ -312,76 +473,7 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
             if (x.correctness == 0) x.appearedInRound = currentRound;
           });
 
-          const numFamiliar = termsThisRound.filter(
-            (x) => x.correctness == 1,
-          ).length;
-          const familiarTypes = mixTypes(FAMILIAR_TERM_TYPES, numFamiliar);
-          const newTypes = mixTypes(
-            NEW_TERM_TYPES,
-            termsThisRound.length - numFamiliar,
-          );
-
-          const roundTimeline: Question[] = termsThisRound.map((term) => {
-            const type = (
-              term.correctness == 1 ? familiarTypes : newTypes
-            ).pop()!;
-            // Flashcards are always turned in both directions
-            const answerMode =
-              state.answerMode == "Both" || type == "flashcard"
-                ? randomSide()
-                : state.answerMode;
-
-            if (type == "choice") {
-              const distractorIds = term.distractors
-                .filter((x) => x.type == answerMode)
-                .map((x) => x.distractingId);
-              const preferredDistractors = state.allTerms.filter((x) =>
-                distractorIds.includes(x.id),
-              );
-              const candidates = preferredDistractors.concat(
-                shuffleArray([...state.allTerms]),
-              );
-              const distractors: TermWithDistractors[] = [];
-              const seenIds = new Set([term.id]);
-              const seenAnswers = new Set([
-                normalizeAnswer(word(answerMode, term, "answer")),
-              ]);
-
-              for (const candidate of candidates) {
-                const answer = normalizeAnswer(
-                  word(answerMode, candidate, "answer"),
-                );
-                if (seenIds.has(candidate.id) || seenAnswers.has(answer))
-                  continue;
-
-                seenIds.add(candidate.id);
-                seenAnswers.add(answer);
-                distractors.push(candidate);
-                if (distractors.length === 3) break;
-              }
-
-              const choices = shuffleArray([term, ...distractors]);
-              if (choices.length > 1) {
-                return {
-                  answerMode,
-                  choices,
-                  term,
-                  type: "choice",
-                };
-              }
-            }
-
-            return {
-              answerMode,
-              choices: [],
-              term,
-              // There's nothing to type if the answer is only an image
-              type:
-                type == "flashcard" || !word(answerMode, term, "answer").trim()
-                  ? "flashcard"
-                  : "write",
-            };
-          });
+          const roundTimeline = planQuestions(termsThisRound, state);
 
           const hasMissedTerms = !!state.studiableTerms.find(
             (x) => x.incorrectCount > 0,

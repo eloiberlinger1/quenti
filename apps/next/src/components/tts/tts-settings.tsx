@@ -41,6 +41,8 @@ export const TTSSettings: React.FC<TTSSettingsProps> = ({
   const setAutoPlay = useTTSStore((s) => s.setAutoPlay);
   const autoPlayFlip = useTTSStore((s) => s.autoPlayFlip);
   const setAutoPlayFlip = useTTSStore((s) => s.setAutoPlayFlip);
+  const autoPlayAnswer = useTTSStore((s) => s.autoPlayAnswer);
+  const setAutoPlayAnswer = useTTSStore((s) => s.setAutoPlayAnswer);
 
   return (
     <Stack spacing="5" w="full">
@@ -63,6 +65,13 @@ export const TTSSettings: React.FC<TTSSettingsProps> = ({
             isChecked={supported && ttsEnabled && autoPlayFlip}
             isDisabled={!supported || !ttsEnabled}
             onChange={setAutoPlayFlip}
+          />
+          <ToggleRow
+            label="Auto-play answers in Learn"
+            description="Read the correct answer aloud after each multiple choice or written question."
+            isChecked={supported && ttsEnabled && autoPlayAnswer}
+            isDisabled={!supported || !ttsEnabled}
+            onChange={setAutoPlayAnswer}
           />
           <ToggleRow
             label="Auto-play on card change"

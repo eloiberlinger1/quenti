@@ -7,6 +7,7 @@ import type { Question } from "@quenti/interfaces";
 import { useAuthedSet } from "../../../hooks/use-set";
 import { useLearnContext } from "../../../stores/use-learn-store";
 import { word } from "../../../utils/terms";
+import { AccentSlipState } from "./write/accent-slip-state";
 import { CorrectState } from "./write/correct-state";
 import { IncorrectState } from "./write/incorrect-state";
 import { InputState } from "./write/input-state";
@@ -25,7 +26,7 @@ export const WriteCard: React.FC<WriteCardProps> = ({ active }) => {
   const [start] = React.useState(Date.now());
 
   React.useEffect(() => {
-    if (["correct", "incorrect"].includes(status as string)) {
+    if (["correct", "incorrect", "accentSlip"].includes(status as string)) {
       const elapsed = Date.now() - start;
 
       log.info(`learn.write.${status}`, {
@@ -45,6 +46,8 @@ export const WriteCard: React.FC<WriteCardProps> = ({ active }) => {
     return <CorrectState active={active} guess={guess || ""} />;
   if (status === "incorrect")
     return <IncorrectState active={active} guess={guess} />;
+  if (status === "accentSlip")
+    return <AccentSlipState active={active} guess={guess || ""} />;
   if (status === "unknownPartial")
     return <UnknownPartialState active={active} guess={guess} />;
 

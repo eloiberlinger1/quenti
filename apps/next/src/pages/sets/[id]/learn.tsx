@@ -25,6 +25,7 @@ import { Titlebar } from "../../../modules/learn/titlebar";
 import { TermImageLayer } from "../../../modules/term-image-layer";
 import { useContainerContext } from "../../../stores/use-container-store";
 import { useLearnContext } from "../../../stores/use-learn-store";
+import { ANSWER_SPEAKER, useTTSStore } from "../../../stores/use-tts-store";
 
 const Learn = () => {
   return (
@@ -36,9 +37,11 @@ const Learn = () => {
         <HydrateSetData
           disallowDirty
           withDistractors
+          // Progress from an earlier visit would otherwise be lost
+          requireFresh
           placeholder={
             <Container maxW="4xl" mt={{ base: 0, md: 10 }}>
-              <Stack spacing="8" w="full">
+              <Stack spacing={{ base: 3, md: 8 }} w="full">
                 <Titlebar.Skeleton />
                 <LearnLoading />
               </Stack>
@@ -47,7 +50,7 @@ const Learn = () => {
         >
           <CreateLearnData>
             <Container maxW="4xl" mt={{ base: 0, md: 10 }}>
-              <Stack spacing={8}>
+              <Stack spacing={{ base: 3, md: 8 }}>
                 <Titlebar />
                 <LearnContainer />
               </Stack>
@@ -111,6 +114,8 @@ const LearnContainer = () => {
   React.useEffect(() => {
     if (!extendedFeedbackBank) setFeedbackBank(CORRECT, INCORRECT);
   }, [extendedFeedbackBank, setFeedbackBank]);
+
+  React.useEffect(() => () => useTTSStore.getState().stop(ANSWER_SPEAKER), []);
 
   if (completed) return <CompletedView />;
   if (roundSummary) return <RoundSummary />;
