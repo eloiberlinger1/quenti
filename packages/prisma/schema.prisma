@@ -701,7 +701,7 @@ model Container {
   learnMode            LearnMode                 @default(Learn)
   shuffleLearn         Boolean                   @default(false)
   studyStarred         Boolean                   @default(false)
-  answerWith           StudySetAnswerMode        @default(Word)
+  answerWith           StudySetAnswerMode        @default(Both)
   multipleAnswerMode   MultipleAnswerMode        @default(Unknown)
   extendedFeedbackBank Boolean                   @default(false)
   enableCardsSorting   Boolean                   @default(false)

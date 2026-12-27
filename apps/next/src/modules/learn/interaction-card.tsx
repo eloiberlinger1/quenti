@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
+import React from "react";
 
 import { Display } from "@quenti/components/display";
+import type { Question } from "@quenti/interfaces";
 
 import {
   Box,
@@ -18,10 +20,21 @@ import { SpeakButton } from "../../components/tts/speak-button";
 import { useLearnContext } from "../../stores/use-learn-store";
 import { richWord, sideOf, word } from "../../utils/terms";
 import { ChoiceCard } from "./cards/choice";
+import { FlashcardCard } from "./cards/flashcard";
 import { WriteCard } from "./cards/write";
 
 export const InteractionCard = () => {
-  const timeline = useLearnContext((s) => s.roundTimeline);
+  const active = useLearnContext((s) => s.roundTimeline[s.roundCounter]);
+  const roundCounter = useLearnContext((s) => s.roundCounter);
+  if (!active) return null;
+
+  // A missed term can come right back, so its id alone isn't enough
+  return (
+    <QuestionCard key={`${roundCounter}-${active.term.id}`} active={active} />
+  );
+};
+
+const QuestionCard: React.FC<{ active: Question }> = ({ active }) => {
   const termsThisRound = useLearnContext((s) => s.termsThisRound);
   const roundCounter = useLearnContext((s) => s.roundCounter);
   const roundProgress = useLearnContext((s) => s.roundProgress);
@@ -32,12 +45,13 @@ export const InteractionCard = () => {
   const incorrectColor = useColorModeValue("#e53e3e", "#fc8181");
   const neutralColor = useColorModeValue("#0042da", "#7ea6ff");
 
-  const active = timeline[roundCounter];
-  if (!active) return null;
+  const [flipped, setFlipped] = React.useState(false);
+  const visible = flipped ? "answer" : "prompt";
+  const side = sideOf(active.answerMode, visible);
+  const flip = () => setFlipped((f) => !f);
 
   return (
     <motion.div
-      key={active.term.id}
       initial={{ translateY: -20, opacity: 0.5 }}
       animate={{ translateY: 0, opacity: 1 }}
       style={{
@@ -114,7 +128,7 @@ export const InteractionCard = () => {
           <Stack spacing={6} px="8" py="6">
             <HStack spacing="3">
               <Text textColor="gray.500" fontSize="sm" fontWeight={600}>
-                {active.answerMode == "Definition" ? "Term" : "Definition"}
+                {side == "word" ? "Term" : "Definition"}
               </Text>
               <Box
                 bg="transparent"
@@ -133,7 +147,13 @@ export const InteractionCard = () => {
                 </Text>
               </Box>
             </HStack>
-            <Box minH={{ base: "60px", md: "140px" }}>
+            <Box
+              minH={{ base: "60px", md: "140px" }}
+              {...(active.type == "flashcard" && {
+                cursor: "pointer",
+                onClick: flip,
+              })}
+            >
               <Flex gap="4" justifyContent="space-between">
                 <Text
                   fontSize="xl"
@@ -141,30 +161,35 @@ export const InteractionCard = () => {
                   overflowWrap="anywhere"
                 >
                   <Display
-                    {...richWord(active.answerMode, active.term, "prompt")}
+                    {...richWord(active.answerMode, active.term, visible)}
                   />
                 </Text>
                 <HStack alignItems="start">
                   <SpeakButton
-                    text={word(active.answerMode, active.term, "prompt")}
-                    side={sideOf(active.answerMode, "prompt")}
+                    text={word(active.answerMode, active.term, visible)}
+                    side={side}
                     autoPlayKey={`${roundCounter}-${active.term.id}`}
                     autoPlayOnMount
                     size="sm"
                     iconSize={20}
                   />
-                  {active.answerMode == "Word" && active.term.assetUrl && (
-                    <SquareAssetPreview
-                      rounded={8}
-                      size={100}
-                      src={active.term.assetUrl}
-                    />
+                  {side == "definition" && active.term.assetUrl && (
+                    // Opens the image instead of flipping the card
+                    <Box onClick={(e) => e.stopPropagation()}>
+                      <SquareAssetPreview
+                        rounded={8}
+                        size={100}
+                        src={active.term.assetUrl}
+                      />
+                    </Box>
                   )}
                 </HStack>
               </Flex>
             </Box>
             {active.type == "choice" ? (
               <ChoiceCard active={active} />
+            ) : active.type == "flashcard" ? (
+              <FlashcardCard active={active} flipped={flipped} onFlip={flip} />
             ) : (
               <WriteCard active={active} />
             )}

@@ -126,3 +126,68 @@ describe("Learn mode multiple-choice questions", () => {
     expect(new Set(answers).size).toBe(2);
   });
 });
+
+const makeTerms = (count: number, correctness = 0) =>
+  Array.from({ length: count }, (_, i) => ({
+    ...makeTerm(`term-${i}`, `definition-${i}`, { correctness }),
+    appearedInRound: correctness ? 0 : undefined,
+  }));
+
+describe("Learn mode question types", () => {
+  test("mixes every type into a round of new terms", () => {
+    const types = getRoundTimeline(makeTerms(7)).map((q) => q.type);
+    expect(types.filter((t) => t == "choice")).toHaveLength(3);
+    expect(types.filter((t) => t == "flashcard")).toHaveLength(2);
+    expect(types.filter((t) => t == "write")).toHaveLength(2);
+  });
+
+  test("makes familiar terms be recalled, without repeating them", () => {
+    const terms = makeTerms(4, 1);
+    const store = createLearnStore();
+    store.getState().initialize("Learn", "Definition", terms, terms, 5);
+
+    const { roundTimeline } = store.getState();
+    expect(new Set(roundTimeline.map((q) => q.term.id)).size).toBe(4);
+    expect(roundTimeline).toHaveLength(4);
+    expect(roundTimeline.map((q) => q.type).sort()).toEqual([
+      "flashcard",
+      "flashcard",
+      "write",
+      "write",
+    ]);
+  });
+
+  test("turns flashcards both ways, and the rest as chosen", () => {
+    const seen = { flashcard: new Set(), other: new Set() };
+    for (let i = 0; i < 50; i++)
+      for (const q of getRoundTimeline(makeTerms(7)))
+        seen[q.type == "flashcard" ? "flashcard" : "other"].add(q.answerMode);
+
+    expect(seen.flashcard).toEqual(new Set(["Word", "Definition"]));
+    expect(seen.other).toEqual(new Set(["Definition"]));
+  });
+
+  test("uses a flashcard when there's no text to write", () => {
+    const terms = [makeTerm("image", ""), makeTerm("other", " ")];
+    for (const q of getRoundTimeline(terms))
+      if (q.answerMode == "Definition") expect(q.type).toBe("flashcard");
+  });
+
+  test("can be completed, bringing missed terms back", () => {
+    const terms = makeTerms(10);
+    const store = createLearnStore();
+    store.getState().initialize("Learn", "Both", terms, terms, 0);
+
+    let questions = 0;
+    while (!store.getState().completed && questions++ < 200) {
+      const state = store.getState();
+      const { term } = state.roundTimeline[state.roundCounter]!;
+      if (questions % 5 == 0) state.incorrectFromUnknown(term.id);
+      else state.correctFromUnknown(term.id);
+      if (store.getState().roundSummary) state.nextRound();
+    }
+    expect(store.getState().completed).toBe(true);
+    expect(store.getState().hasMissedTerms).toBe(true);
+    expect(terms.every((t) => t.correctness == 2)).toBe(true);
+  });
+});
