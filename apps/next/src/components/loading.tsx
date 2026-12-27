@@ -6,7 +6,11 @@ interface LoadingProps {
 
 export const Loading: React.FC<LoadingProps> = ({ fullHeight = false }) => {
   return (
-    <Center height={!fullHeight ? "calc(100vh - 160px)" : "100vh"}>
+    <Center
+      height={
+        !fullHeight ? "calc(var(--app-height) - 160px)" : "var(--app-height)"
+      }
+    >
       <Spinner color="blue.200" />
     </Center>
   );

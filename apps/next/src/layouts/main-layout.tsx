@@ -32,7 +32,12 @@ export const MainLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
   return (
     <>
       <TopLoadingBar />
-      <div style={{ height: 80 }}>
+      <div
+        style={{
+          height: "var(--navbar-height)",
+          paddingTop: "var(--safe-top)",
+        }}
+      >
         <Navbar />
       </div>
       <OnboardingRedirect />

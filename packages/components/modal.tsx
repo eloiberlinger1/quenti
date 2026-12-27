@@ -80,7 +80,16 @@ const Footer = function ModalFooter({
 };
 
 const CloseButton = forwardRef<ModalCloseButtonProps, "button">((props) => {
-  return <ChakraModalCloseButton rounded="full" top={4} right={4} {...props} />;
+  return (
+    <ChakraModalCloseButton
+      rounded="full"
+      top={4}
+      right={4}
+      // Extends the touch target to 44px
+      _after={{ content: '""', position: "absolute", inset: "-6px" }}
+      {...props}
+    />
+  );
 });
 
 export const Modal = forwardRef<ModalProps, "div">(

@@ -80,6 +80,7 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
               overflow="hidden"
               textOverflow="ellipsis"
               colorScheme="gray"
+              boxSize="44px"
               as={Link}
               aria-label="Organization"
               href={`/orgs/${me.orgMembership.organization.id}`}
@@ -90,6 +91,7 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
       </HStack>
       <Stack spacing={4}>
         <Button
+          h="44px"
           variant="outline"
           as={Link}
           href={`/@${user.username}`}
@@ -98,6 +100,7 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
           Profile
         </Button>
         <Button
+          h="44px"
           variant="outline"
           as={Link}
           href={`/settings`}
@@ -106,6 +109,7 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
           Settings
         </Button>
         <Button
+          h="44px"
           leftIcon={
             colorMode == "dark" ? <IconSun size={18} /> : <IconMoon size={18} />
           }
@@ -119,6 +123,7 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
         </Button>
         {ttsSupported && (
           <Button
+            h="44px"
             leftIcon={
               ttsEnabled ? (
                 <IconVolumeOff size={18} />
@@ -136,6 +141,7 @@ export const MobileUserOptions: React.FC<MobileUserOptionsProps> = ({
           </Button>
         )}
         <Button
+          h="44px"
           variant="outline"
           leftIcon={<IconLogout size={18} />}
           onClick={async () => {

@@ -40,6 +40,7 @@ export const TopLoadingBar = () => {
       ref={barRef}
       color="#ffa54c"
       height={3}
+      containerStyle={{ top: "var(--safe-top)" }}
       waitingTime={500}
       transitionTime={500}
     />

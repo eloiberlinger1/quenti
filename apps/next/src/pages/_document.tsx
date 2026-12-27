@@ -1,6 +1,11 @@
 import { Head, Html, Main, NextScript } from "next/document";
 
-import { openSans, outfit, theme } from "@quenti/lib/chakra-theme";
+import {
+  openSans,
+  outfit,
+  statusBarColors,
+  theme,
+} from "@quenti/lib/chakra-theme";
 
 import { ColorModeScript } from "@chakra-ui/react";
 
@@ -28,12 +33,26 @@ const Document = () => {
         <link rel="manifest" href="/site.webmanifest" />
         <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#4b83ff" />
         <meta name="msapplication-TileColor" content="#2d89ef" />
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content={statusBarColors.light} />
+        <meta name="application-name" content="Quenti" />
+        <meta name="apple-mobile-web-app-title" content="Quenti" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        {/* "black-translucent" always has white text, unreadable in light mode */}
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* Stops iOS from turning numbers in terms into phone links */}
+        <meta name="format-detection" content="telephone=no" />
       </Head>
       <body
         className={`overflow-x-hidden bg-gray-50 dark:bg-gray-900 ${outfit.variable} ${openSans.variable}`}
       >
         <ColorModeScript initialColorMode={theme.config.initialColorMode} />
+        <script
+          // Kept in sync after load by common/status-bar-color.tsx
+          dangerouslySetInnerHTML={{
+            __html: `if(document.documentElement.dataset.theme=="dark")document.querySelector('meta[name="theme-color"]').content="${statusBarColors.dark}"`,
+          }}
+        />
         <Main />
         <NextScript />
       </body>
