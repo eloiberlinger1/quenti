@@ -52,11 +52,15 @@ export const CharacterSuggestions: React.FC<CharacterSuggestionsProps> = ({
           _dark={{
             borderColor: "gray.700",
           }}
-          p="4"
+          // A single row on phones, so that the next field stays visible
+          p={{ base: "1", sd: "4" }}
           onMouseDown={(e) => e.preventDefault()}
         >
-          <Stack spacing={4}>
-            <Box>
+          <Stack spacing={{ base: 0, sd: 4 }}>
+            <Box
+              overflowX={{ base: "auto", sd: "visible" }}
+              whiteSpace={{ base: "nowrap", sd: "normal" }}
+            >
               {characters.map((c, i) => (
                 <Button
                   key={i}
@@ -91,6 +95,7 @@ export const CharacterSuggestions: React.FC<CharacterSuggestionsProps> = ({
             <Button
               size="sm"
               w="max"
+              display={{ base: "none", sd: "inline-flex" }}
               variant="outline"
               leftIcon={<IconLanguage size={18} />}
               onClick={onLanguageClick}

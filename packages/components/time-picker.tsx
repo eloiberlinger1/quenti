@@ -119,6 +119,8 @@ export const TimePicker: React.FC<TimePickerProps> = ({ onChange }) => {
               placeholder="Time"
               pl="7"
               fontSize="xs"
+              // iOS zooms into focused fields with a font size below 16px
+              sx={{ "@media (pointer: coarse)": { fontSize: "1rem" } }}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);

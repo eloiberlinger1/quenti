@@ -17,6 +17,7 @@ import {
   IconBooks,
   IconCloudDownload,
   IconFolder,
+  IconKeyframes,
   IconPlus,
 } from "@tabler/icons-react";
 
@@ -122,6 +123,17 @@ export const EmptyDashboard = () => {
             rounded="xl"
           >
             Create a study set
+          </Button>
+          <Button
+            leftIcon={<IconKeyframes />}
+            size="lg"
+            shadow="lg"
+            as={Link}
+            href="/create?import=true"
+            fontSize="md"
+            rounded="xl"
+          >
+            Paste a list
           </Button>
           <Button
             leftIcon={<IconCloudDownload />}

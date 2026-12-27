@@ -86,7 +86,7 @@ export const TopBar = () => {
       bg={bg}
       rounded="xl"
       position="sticky"
-      top="2"
+      top="calc(var(--safe-top) + 8px)"
       w={{ base: "calc(100% + 16px)", sm: "calc(100% + 40px)" }}
       ml={{ base: "-8px", sm: "-20px" }}
       zIndex="50"
@@ -146,6 +146,9 @@ export const TopBar = () => {
             isLoading={isLoading}
             onClick={() => {
               setIsLoading(true);
+              // Fields save when they lose focus, which tapping a button does
+              // not always do on iOS
+              (document.activeElement as HTMLElement | null)?.blur();
 
               const complete = () => {
                 setTimeout(() => {
@@ -204,7 +207,7 @@ TopBar.Skeleton = function TopBarSkeleton() {
     <Skeleton
       rounded="xl"
       position="sticky"
-      top="2"
+      top="calc(var(--safe-top) + 8px)"
       zIndex="50"
       shadow="xl"
       w={{ base: "calc(100% + 16px)", sm: "calc(100% + 40px)" }}

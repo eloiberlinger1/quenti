@@ -57,6 +57,10 @@ export const LanguageMenuWrapper: React.FC<
   const [query, setQuery] = React.useState("");
 
   const inputRef = React.useRef<HTMLInputElement>(null);
+  // Focusing the search would cover the list with the on-screen keyboard
+  const isTouch =
+    typeof window != "undefined" &&
+    window.matchMedia("(pointer: coarse)").matches;
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   function filterFn<T extends { name: string }>(item: T) {
@@ -119,9 +123,11 @@ export const LanguageMenuWrapper: React.FC<
       isOpen={isOpen}
       onOpen={() => {
         requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            inputRef.current!.focus();
-          });
+          if (!isTouch) {
+            requestAnimationFrame(() => {
+              inputRef.current!.focus();
+            });
+          }
 
           const elem = document.getElementById(`language-menu-opt-${selected}`);
 
@@ -130,7 +136,7 @@ export const LanguageMenuWrapper: React.FC<
         });
       }}
       onClose={onClose}
-      initialFocusRef={inputRef}
+      initialFocusRef={!isTouch ? inputRef : undefined}
       isLazy={isLazy}
     >
       {children}
@@ -168,7 +174,13 @@ export const LanguageMenuWrapper: React.FC<
                 />
               </InputGroup>
             </Box>
-            <Box height={400} overflowY="scroll" ref={containerRef}>
+            <Box
+              height={400}
+              maxH="50vh"
+              overscrollBehavior="contain"
+              overflowY="scroll"
+              ref={containerRef}
+            >
               <LanguageGroupPure
                 name="Top Languages"
                 languagesProps={topLanguagesGroup}

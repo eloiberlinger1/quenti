@@ -13,7 +13,7 @@ export const AccountInfo = () => {
 
   return (
     <SectionWrapper
-      heading={session.user.name ? "Google account" : "Account"}
+      heading="Account"
       description="Read-only information about your account"
     >
       <Stack spacing={0}>

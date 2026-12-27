@@ -39,6 +39,14 @@ import { AddImageButton, RemoveImageButton } from "./image-components";
 import { RichTextBar } from "./rich-text-bar";
 import type { SortableTermCardProps } from "./sortable-term-card";
 
+// Extends the touch target of small buttons
+const touchTarget = {
+  content: '""',
+  position: "absolute",
+  insetX: "-4px",
+  insetY: "-6px",
+} as const;
+
 const MotionStack = motion(Stack);
 
 export interface InnerTermCardProps extends SortableTermCardProps {
@@ -311,6 +319,9 @@ export const InnerTermCardRaw: React.FC<InnerTermCardProps> = ({
             icon={<IconGripHorizontal size={18} />}
             aria-label="Reorder"
             variant="ghost"
+            // Otherwise, dragging on a touch screen scrolls the page
+            sx={{ touchAction: "none" }}
+            _after={touchTarget}
             {...attributes}
             {...listeners}
           />
@@ -318,6 +329,7 @@ export const InnerTermCardRaw: React.FC<InnerTermCardProps> = ({
             icon={<IconTrash size={18} />}
             aria-label="Delete"
             variant="ghost"
+            _after={touchTarget}
             isDisabled={readonly || !deletable}
             onClick={() => deleteTerm(term.id)}
           />

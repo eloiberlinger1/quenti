@@ -15,9 +15,35 @@ import {
 } from "@chakra-ui/react";
 
 import { useSetEditorContext } from "../stores/use-set-editor-store";
+import {
+  type TermSeparator,
+  detectTermSeparator,
+  parseTerms,
+} from "../utils/import-terms";
 import { plural } from "../utils/string";
 import { AutoResizeTextarea } from "./auto-resize-textarea";
 import { GenericTermCard } from "./generic-term-card";
+
+type SeparatorOption = Exclude<TermSeparator, object> | "custom";
+
+const termOptions: [SeparatorOption, string][] = [
+  ["tab", "Tab"],
+  ["comma", "Comma ,"],
+  ["semicolon", "Semicolon ;"],
+  ["dash", "Dash -"],
+  ["newline", "New line"],
+  ["custom", "Other"],
+];
+const cardOptions: [SeparatorOption, string][] = [
+  ["newline", "New line"],
+  ["semicolon", "Semicolon ;"],
+  ["custom", "Other"],
+];
+
+const MAX_PREVIEW = 50;
+
+const unescape = (separator: string) =>
+  separator.replace(/\\t/g, "\t").replace(/\\n/g, "\n");
 
 export interface ImportTermsModalProps {
   isOpen: boolean;
@@ -33,47 +59,55 @@ export const ImportTermsModal: React.FC<ImportTermsModalProps> = ({
   const wordLanguage = useSetEditorContext((s) => s.wordLanguage);
   const definitionLanguage = useSetEditorContext((s) => s.definitionLanguage);
 
+  const numExisting = useSetEditorContext(
+    (s) => s.terms.filter((x) => x.word || x.definition).length,
+  );
+
   const [value, setValue] = React.useState("");
 
-  const [_termDelimiter, setTermDelimiter] = React.useState("\\t");
-  const [_cardDelimiter, setCardDelimiter] = React.useState("\\n");
-  const td = _termDelimiter.replace(/\\t/g, "\t").replace(/\\n/g, "\n");
-  const cd = _cardDelimiter.replace(/\\t/g, "\t").replace(/\\n/g, "\n");
+  // The separator is detected until one is chosen
+  const [termChoice, setTermChoice] = React.useState<SeparatorOption>();
+  const [cardChoice, setCardChoice] =
+    React.useState<SeparatorOption>("newline");
+  const [customTerm, setCustomTerm] = React.useState("");
+  const [customCard, setCustomCard] = React.useState("");
+
+  const cardSeparator =
+    cardChoice == "custom"
+      ? unescape(customCard) || "\n"
+      : cardChoice == "semicolon"
+        ? ";"
+        : "\n";
+  const detected = value.trim()
+    ? detectTermSeparator(value, cardSeparator)
+    : undefined;
+  const selected = termChoice ?? detected;
 
   const grayText = useColorModeValue("gray.600", "gray.400");
-
-  const generatePlaceholder = () => {
-    return Array.from({ length: 3 })
-      .map((_, i) => `Term ${i + 1}${td}Definition ${i + 1}`)
-      .join(cd);
-  };
 
   React.useEffect(() => {
     if (isOpen) return;
     setValue("");
-    setTermDelimiter("\\t");
-    setCardDelimiter("\\n");
+    setTermChoice(undefined);
+    setCardChoice("newline");
+    setCustomTerm("");
+    setCustomCard("");
   }, [isOpen]);
 
-  const parseTerms = (
-    value: string,
-    td: string,
-    cd: string,
-  ): { word: string; definition: string }[] => {
-    return value
-      .split(cd)
-      .map((card) => card.split(td))
-      .map(([word, definition]) => ({
-        word: word || "",
-        definition: definition || "",
-      }))
-      .filter(({ word, definition }) => word || definition);
-  };
-
   const previewTerms = useMemo(
-    () => parseTerms(value, td, cd),
-    [value, td, cd],
+    () =>
+      parseTerms(
+        value,
+        selected == "custom"
+          ? { custom: unescape(customTerm) }
+          : selected ?? "newline",
+        cardSeparator,
+      ),
+    [value, selected, customTerm, cardSeparator],
   );
+  const numIncomplete = previewTerms.filter(
+    ({ word, definition }) => !word || !definition,
+  ).length;
 
   const textareaBg = useColorModeValue("gray.100", "gray.900");
 
@@ -86,72 +120,95 @@ export const ImportTermsModal: React.FC<ImportTermsModalProps> = ({
           <Stack spacing={6}>
             <FormControl>
               <FormLabel mb="3">
-                Copy and paste your terms and definitions in the following
-                format:
+                Paste your list, with one term and its definition per line
               </FormLabel>
               <AutoResizeTextarea
                 bg={textareaBg}
-                placeholder={generatePlaceholder()}
+                placeholder={"le chien - the dog\nle chat - the cat"}
                 minHeight="100px"
+                maxHeight={{ base: "120px", md: "200px" }}
+                overflowY="auto"
                 rounded="lg"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 allowTab
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
+                onPaste={(e) => {
+                  // Closes the on-screen keyboard, which covers the preview
+                  const textarea = e.currentTarget;
+                  if (window.matchMedia("(pointer: coarse)").matches)
+                    setTimeout(() => textarea.blur());
+                }}
               />
             </FormControl>
-            <Flex gap={4}>
-              <Stack w="full">
-                <Stack spacing={0}>
-                  <Text fontWeight={700}>In between terms</Text>
-                  <Text fontSize="sm" color={grayText}>
-                    Defaults to tab
-                  </Text>
-                </Stack>
-                <Input
-                  variant="flushed"
-                  placeholder="Tab"
-                  value={_termDelimiter}
-                  onChange={(e) => setTermDelimiter(e.target.value)}
-                />
-              </Stack>
-              <Stack w="full">
-                <Stack spacing={0}>
-                  <Text fontWeight={700}>In between cards</Text>
-                  <Text fontSize="sm" color={grayText}>
-                    Defaults to newline
-                  </Text>
-                </Stack>
-                <Input
-                  variant="flushed"
-                  placeholder="Newline"
-                  value={_cardDelimiter}
-                  onChange={(e) => setCardDelimiter(e.target.value)}
-                />
-              </Stack>
-            </Flex>
-            <Text fontWeight={700}>
-              Preview{" "}
-              {!!previewTerms.length && plural(previewTerms.length, "term")}
-            </Text>
+            <SeparatorSelect
+              label="Between term and definition"
+              hint={!termChoice && detected ? "Detected from your list" : ""}
+              options={termOptions}
+              value={selected}
+              onChange={setTermChoice}
+              custom={customTerm}
+              onCustomChange={setCustomTerm}
+            />
+            <SeparatorSelect
+              label="Between cards"
+              options={cardOptions}
+              value={cardChoice}
+              onChange={setCardChoice}
+              custom={customCard}
+              onCustomChange={setCustomCard}
+            />
+            <Stack spacing={1}>
+              <Text fontWeight={700}>
+                Preview{" "}
+                {!!previewTerms.length && plural(previewTerms.length, "term")}
+              </Text>
+              {!!numIncomplete && (
+                <Text
+                  fontSize="sm"
+                  fontWeight={600}
+                  color="orange.600"
+                  _dark={{ color: "orange.200" }}
+                >
+                  {plural(numIncomplete, "card")} without a term or definition.
+                  Is the separator right?
+                </Text>
+              )}
+              {!!previewTerms.length && !!numExisting && (
+                <Text fontSize="sm" color={grayText}>
+                  Will be added after the {plural(numExisting, "term")} already
+                  in this set
+                </Text>
+              )}
+            </Stack>
             <Stack>
-              {previewTerms.map(({ word, definition }, i) => (
-                <GenericTermCard
-                  key={i}
-                  term={{
-                    word,
-                    definition,
-                    wordRichText: null,
-                    definitionRichText: null,
-                    assetUrl: null,
-                    id: "",
-                    studySetId: "",
-                    rank: i,
-                  }}
-                  variantBg
-                  wordLanguage={wordLanguage}
-                  definitionLanguage={definitionLanguage}
-                />
-              ))}
+              {previewTerms
+                .slice(0, MAX_PREVIEW)
+                .map(({ word, definition }, i) => (
+                  <GenericTermCard
+                    key={i}
+                    term={{
+                      word,
+                      definition,
+                      wordRichText: null,
+                      definitionRichText: null,
+                      assetUrl: null,
+                      id: "",
+                      studySetId: "",
+                      rank: i,
+                    }}
+                    variantBg
+                    wordLanguage={wordLanguage}
+                    definitionLanguage={definitionLanguage}
+                  />
+                ))}
+              {previewTerms.length > MAX_PREVIEW && (
+                <Text color={grayText}>
+                  and {previewTerms.length - MAX_PREVIEW} more
+                </Text>
+              )}
               {!previewTerms.length && (
                 <Text color={grayText}>Nothing to preview</Text>
               )}
@@ -177,5 +234,67 @@ export const ImportTermsModal: React.FC<ImportTermsModalProps> = ({
         </Modal.Footer>
       </Modal.Content>
     </Modal>
+  );
+};
+
+interface SeparatorSelectProps {
+  label: string;
+  hint?: string;
+  options: [SeparatorOption, string][];
+  value?: SeparatorOption;
+  onChange: (value: SeparatorOption) => void;
+  custom: string;
+  onCustomChange: (value: string) => void;
+}
+
+const SeparatorSelect: React.FC<SeparatorSelectProps> = ({
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+  custom,
+  onCustomChange,
+}) => {
+  const grayText = useColorModeValue("gray.600", "gray.400");
+
+  return (
+    <Stack role="group" aria-label={label}>
+      <Stack spacing={0}>
+        <Text fontWeight={700}>{label}</Text>
+        {hint && (
+          <Text fontSize="sm" color={grayText}>
+            {hint}
+          </Text>
+        )}
+      </Stack>
+      <Flex flexWrap="wrap" gap="2">
+        {options.map(([option, name]) => (
+          <Button
+            key={option}
+            h="44px"
+            px="3"
+            fontSize="sm"
+            variant={value == option ? "solid" : "outline"}
+            colorScheme={value == option ? "blue" : "gray"}
+            aria-pressed={value == option}
+            onClick={() => onChange(option)}
+          >
+            {name}
+          </Button>
+        ))}
+      </Flex>
+      {value == "custom" && (
+        <Input
+          variant="flushed"
+          aria-label={`${label}, other separator`}
+          placeholder="Type the separator, e.g. = or :"
+          autoCapitalize="none"
+          autoCorrect="off"
+          value={custom}
+          onChange={(e) => onCustomChange(e.target.value)}
+        />
+      )}
+    </Stack>
   );
 };

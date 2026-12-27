@@ -59,6 +59,7 @@ interface SetEditorState extends SetEditorProps {
   bulkAddTerms: (
     terms: { word: string; definition: string }[],
     deleted?: string[],
+    clientKeys?: string[],
   ) => void;
   deleteTerm: (id: string) => void;
   setServerTermId: (oldId: string, serverId: string) => void;
@@ -156,6 +157,7 @@ export const createSetEditorStore = (
       },
       bulkAddTerms: (terms: { word: string; definition: string }[]) => {
         const deleted = new Array<string>();
+        const clientKeys = terms.map(() => nanoid());
 
         set((state) => {
           const filtered = state.terms
@@ -167,7 +169,7 @@ export const createSetEditorStore = (
             .map((x, i) => ({ ...x, rank: i }));
 
           const newTerms = terms.map((term, i) => {
-            const clientKey = nanoid();
+            const clientKey = clientKeys[i]!;
 
             return {
               id: clientKey,
@@ -186,7 +188,7 @@ export const createSetEditorStore = (
           };
         });
 
-        behaviors?.bulkAddTerms?.(terms, deleted);
+        behaviors?.bulkAddTerms?.(terms, deleted, clientKeys);
       },
       deleteTerm: (id: string) => {
         set((state) => {
