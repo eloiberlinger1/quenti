@@ -73,6 +73,16 @@ export const colors = {
   },
 };
 
+/** Page backgrounds, which the iOS status bar should blend into */
+export const statusBarColors = { light: "#F7FAFC", dark: colors.gray[1000] };
+
+const touchDevice = "@media (pointer: coarse)";
+
+// iOS zooms into focused fields with a font size below 16px
+const noZoomField = {
+  [touchDevice]: { "--input-font-size": "1rem" },
+};
+
 const $startColor = cssVar("skeleton-start-color");
 const $endColor = cssVar("skeleton-end-color");
 
@@ -159,6 +169,20 @@ export const components = {
           px: "14px",
         },
       },
+      sm: { field: noZoomField },
+      xs: { field: noZoomField },
+    },
+  },
+  Select: {
+    sizes: {
+      sm: { field: noZoomField },
+      xs: { field: noZoomField },
+    },
+  },
+  NumberInput: {
+    sizes: {
+      sm: { field: noZoomField },
+      xs: { field: noZoomField },
     },
   },
   FormLabel: {
@@ -177,6 +201,8 @@ export const components = {
       md: {
         px: "14px",
       },
+      sm: noZoomField,
+      xs: noZoomField,
     },
   },
   Menu: {
@@ -184,6 +210,19 @@ export const components = {
       list: {
         shadow: "lg",
         borderRadius: "lg",
+      },
+      item: {
+        [touchDevice]: { minH: "44px" },
+      },
+    },
+  },
+  Modal: {
+    baseStyle: {
+      dialogContainer: {
+        pt: "var(--safe-top)",
+        pr: "var(--safe-right)",
+        pb: "var(--safe-bottom)",
+        pl: "var(--safe-left)",
       },
     },
   },

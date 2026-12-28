@@ -37,6 +37,7 @@ export const Footer = () => {
     <Container
       maxW="100vw"
       as="footer"
+      pb="var(--safe-bottom)"
       bg="white"
       _dark={{
         bg: "gray.850",

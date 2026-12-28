@@ -28,7 +28,7 @@ export default function AuthError() {
         }}
       />
       <LazyWrapper>
-        <Center h="100vh" w="full" position="relative">
+        <Center minH="var(--app-height)" w="full" position="relative">
           <AuthGradient />
           <EnterWrapper>
             <Container maxW="xl" w="full" zIndex={10}>

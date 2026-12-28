@@ -31,7 +31,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({
   return (
     <Center
       w="full"
-      h={`calc(100vh - ${navbarHeight * 2}px)`}
+      minH={`calc(var(--app-height, 100vh) - ${navbarHeight * 2}px)`}
       mt={!ignoreMargin ? `${navbarHeight}px` : undefined}
       px="6"
       pb="8"

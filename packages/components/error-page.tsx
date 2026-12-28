@@ -23,7 +23,7 @@ export const ErrorPage = () => {
   return (
     <Center
       w="full"
-      h={`calc(100vh - 144px)`}
+      minH="calc(var(--app-height, 100vh) - 144px)"
       px="6"
       pb="8"
       textAlign="center"
