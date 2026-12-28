@@ -2,6 +2,7 @@ import { Link } from "@quenti/components";
 
 import { Text, useColorModeValue } from "@chakra-ui/react";
 
+import { SetCreatorOnly } from "../../components/set-creator-only";
 import { useAuthedSet } from "../../hooks/use-set";
 import { useLearnContext } from "../../stores/use-learn-store";
 
@@ -27,15 +28,17 @@ export const IncompleteNotice = () => {
         ? "1 card is skipped because one side is empty"
         : `${terms.length} cards are skipped because one side is empty`}
       {names.length ? `: ${names.slice(0, MAX_NAMES).join(", ")}${more}` : ""}.{" "}
-      <Text
-        as={Link}
-        href={`/${id}/edit`}
-        color={linkColor}
-        fontWeight={600}
-        whiteSpace="nowrap"
-      >
-        Edit set
-      </Text>
+      <SetCreatorOnly>
+        <Text
+          as={Link}
+          href={`/${id}/edit`}
+          color={linkColor}
+          fontWeight={600}
+          whiteSpace="nowrap"
+        >
+          Edit set
+        </Text>
+      </SetCreatorOnly>
     </Text>
   );
 };

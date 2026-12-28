@@ -72,7 +72,13 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   // Cards can also start with the definition
-  const startsFlipped = useContainerContext((s) => s.cardsAnswerWith == "Word");
+  const cardsAnswerWith = useContainerContext((s) => s.cardsAnswerWith);
+  // A changed setting only applies from the next card
+  const startsFlipped = React.useMemo(
+    () => cardsAnswerWith == "Word",
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [index, term.id],
+  );
   const revealed = isFlipped != startsFlipped;
 
   const Star = starred ? IconStarFilled : IconStar;

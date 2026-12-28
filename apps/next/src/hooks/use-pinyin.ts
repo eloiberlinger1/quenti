@@ -28,7 +28,9 @@ export const usePinyin = (
   const convert = getPinyin();
 
   React.useEffect(() => {
-    if (!needed || getPinyin()) return;
+    if (!needed) return;
+    // Another card may have loaded it since this one was rendered
+    if (getPinyin()) return setLoaded(true);
 
     let mounted = true;
     loadPinyin()
