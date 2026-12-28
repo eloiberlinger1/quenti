@@ -86,7 +86,7 @@ export const TitleProperties = () => {
           onBlur={() => {
             apiSetDescription(description);
           }}
-          minHeight={36}
+          minHeight={{ base: 20, md: 36 }}
           placeholder="Add a description..."
           variant="filled"
           allowTab={false}
@@ -147,7 +147,7 @@ TitleProperties.Skeleton = function TitlePropertiesSkeleton() {
         <Skeleton fitContent rounded="lg" w="full">
           <AutoResizeTextarea
             rounded="lg"
-            minHeight={36}
+            minHeight={{ base: 20, md: 36 }}
             placeholder="Add a description..."
             allowTab={false}
             w="full"

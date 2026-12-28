@@ -71,9 +71,21 @@ export const getPlainText = (json: JSONContent, delimeter = "\n"): string => {
   );
 };
 
+// Escapes the same characters as generateHTML, so that hasRichText can compare
+// the results
+const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/'/g, "&apos;")
+    .replace(/"/g, "&quot;");
+
 export const plainTextToHtml = (text: string): string => {
   // Split by newlines and make each line a paragraph
-  const paragraphs = text.split("\n").map((line) => `<p>${line}</p>`);
+  const paragraphs = escapeHtml(text)
+    .split("\n")
+    .map((line) => `<p>${line}</p>`);
   return paragraphs.join("");
 };
 

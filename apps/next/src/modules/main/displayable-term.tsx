@@ -91,8 +91,13 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
   });
 
   const edit = api.terms.edit.useMutation({
+    networkMode: "always",
     async onSuccess() {
       await utils.studySets.invalidate();
+    },
+    // Reopens the editors, which still contain the text
+    onError() {
+      setIsEditing(true);
     },
   });
 
@@ -138,7 +143,7 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
 
         setCache(values);
 
-        void edit.mutateAsync({
+        edit.mutate({
           id: term.id,
           studySetId: term.studySetId,
           ...values,
@@ -369,6 +374,19 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
           </Flex>
         </Box>
       </Flex>
+      {isEditing && edit.isError && (
+        <Text
+          role="alert"
+          fontSize="sm"
+          fontWeight={600}
+          px={{ base: 3, md: 0 }}
+          pb={{ base: 3, md: 0 }}
+          color="red.500"
+          _dark={{ color: "red.300" }}
+        >
+          Not saved. Check your connection and try again.
+        </Text>
+      )}
     </Card>
   );
 };

@@ -12,7 +12,7 @@ import {
 } from "@quenti/lib/editor";
 import { api } from "@quenti/trpc";
 
-import { Box, Button, ButtonGroup, Stack } from "@chakra-ui/react";
+import { Box, Button, ButtonGroup, Stack, Text } from "@chakra-ui/react";
 
 import { resize } from "../common/cdn-loaders";
 import { editorEventChannel } from "../events/editor";
@@ -62,6 +62,7 @@ export const EditTermModal: React.FC<EditTermModalProps> = ({
     definitionEditor?.commands.setContent(
       editorInput(term as EditorTerm, "definition"),
     );
+    edit.reset();
     setTermAssetUrl(term.assetUrl);
     setCachedAssetUrl(term.assetUrl);
 
@@ -89,6 +90,7 @@ export const EditTermModal: React.FC<EditTermModalProps> = ({
   }, [isOpen]);
 
   const edit = api.terms.edit.useMutation({
+    networkMode: "always",
     async onSuccess() {
       onClose();
       if (entityType == "set") {
@@ -177,6 +179,17 @@ export const EditTermModal: React.FC<EditTermModalProps> = ({
                 });
               }}
             />
+          )}
+          {edit.isError && (
+            <Text
+              role="alert"
+              fontSize="sm"
+              fontWeight={600}
+              color="red.500"
+              _dark={{ color: "red.300" }}
+            >
+              Not saved. Check your connection and try again.
+            </Text>
           )}
         </Modal.Body>
         <Modal.Divider />
