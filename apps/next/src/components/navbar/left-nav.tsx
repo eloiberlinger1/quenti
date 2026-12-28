@@ -67,6 +67,7 @@ export const LeftNav: React.FC<LeftNavProps> = ({
           href={session?.user ? "/home" : WEBSITE_URL}
           rel="home"
           ml="2"
+          minH="44px"
         >
           <Logo boxSize="24px" />
           <Heading

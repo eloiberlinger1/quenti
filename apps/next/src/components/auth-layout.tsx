@@ -74,28 +74,6 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ onUserExists }) => {
     },
   });
 
-  const calculateMargin = () => {
-    const vh = window.innerHeight;
-    const margin = vh / 2 - 200;
-    return margin;
-  };
-
-  React.useEffect(() => {
-    if (typeof window == "undefined") return;
-    setMargin(calculateMargin());
-
-    const handleResize = () => {
-      setMargin(calculateMargin());
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
-
-  const [margin, setMargin] = React.useState(0);
-
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     // On success, this refreshes the session, which triggers onUserExists
     const result = await signIn("credentials", { ...data, redirect: false });
@@ -122,7 +100,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ onUserExists }) => {
     <>
       <HeadSeo title="Log in" />
       <LazyWrapper>
-        <Center h="100vh" w="full" position="relative">
+        <Center minH="var(--app-height)" w="full" position="relative">
           <Fade
             in
             transition={{
@@ -144,7 +122,14 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ onUserExists }) => {
             />
           </Fade>
           {!loading ? (
-            <Flex h="100vh" w="full" position="relative" pt={`${margin}px`}>
+            <Flex
+              minH="var(--app-height)"
+              w="full"
+              position="relative"
+              // Centered, but never cut off when the screen is short
+              pt="max(calc(var(--app-height) / 2 - 200px), calc(var(--safe-top) + 24px))"
+              pb="calc(var(--safe-bottom) + 24px)"
+            >
               <Container w="sm" zIndex={10}>
                 <Fade
                   in
@@ -185,6 +170,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ onUserExists }) => {
                                 autoComplete="username"
                                 autoCapitalize="none"
                                 autoCorrect="off"
+                                spellCheck={false}
                                 autoFocus
                                 minH="44px"
                                 borderColor="gray.300"

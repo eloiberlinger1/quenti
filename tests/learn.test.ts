@@ -1,6 +1,8 @@
+import { useLearnSettingsStore } from "../apps/next/src/stores/use-learn-settings-store";
 import { createLearnStore } from "../apps/next/src/stores/use-learn-store";
 import type {
   Distractor,
+  QuestionType,
   StudiableTermWithDistractors,
   TermWithDistractors,
 } from "../packages/interfaces";
@@ -189,5 +191,119 @@ describe("Learn mode question types", () => {
     expect(store.getState().completed).toBe(true);
     expect(store.getState().hasMissedTerms).toBe(true);
     expect(terms.every((t) => t.correctness == 2)).toBe(true);
+  });
+});
+
+const COMBINATIONS: QuestionType[][] = [
+  ["choice"],
+  ["write"],
+  ["flashcard"],
+  ["choice", "write"],
+  ["choice", "flashcard"],
+  ["write", "flashcard"],
+  ["choice", "write", "flashcard"],
+];
+
+describe("Learn mode settings", () => {
+  test.each(COMBINATIONS.map((types) => [types.join(" + "), types] as const))(
+    "masters every term with only %s",
+    (_, questionTypes) => {
+      const terms = makeTerms(10);
+      const store = createLearnStore({ questionTypes: [...questionTypes] });
+      store.getState().initialize("Learn", "Both", terms, terms, 0);
+
+      let questions = 0;
+      while (!store.getState().completed && questions++ < 200) {
+        const state = store.getState();
+        const { term, type } = state.roundTimeline[state.roundCounter]!;
+        expect(questionTypes).toContain(type);
+        if (questions % 5 == 0) state.incorrectFromUnknown(term.id);
+        else state.correctFromUnknown(term.id);
+        if (store.getState().roundSummary) state.nextRound();
+      }
+      expect(store.getState().completed).toBe(true);
+      expect(terms.every((t) => t.correctness == 2)).toBe(true);
+    },
+  );
+
+  test("falls back to a flashcard if nothing else is possible", () => {
+    const term = makeTerm("only", "definition");
+    const store = createLearnStore({ questionTypes: ["choice"] });
+    store.getState().initialize("Learn", "Definition", [term], [term], 0);
+    expect(store.getState().roundTimeline[0]!.type).toBe("flashcard");
+  });
+
+  test("applies to the questions that are left, keeping the progress", () => {
+    const terms = makeTerms(7);
+    const store = createLearnStore();
+    store.getState().initialize("Learn", "Definition", terms, terms, 0);
+    const first = store.getState().roundTimeline[0]!;
+    store.getState().correctFromUnknown(first.term.id);
+    const before = store.getState().roundTimeline.map((q) => q.term.id);
+
+    store.getState().setQuestionTypes(["write"]);
+    store.getState().setAnswerMode("Word");
+
+    const { roundTimeline, roundCounter } = store.getState();
+    expect(roundCounter).toBe(1);
+    expect(roundTimeline.map((q) => q.term.id)).toEqual(before);
+    expect(roundTimeline[0]).toBe(first);
+    for (const q of roundTimeline.slice(1)) {
+      expect(q.type).toBe("write");
+      expect(q.answerMode).toBe("Word");
+    }
+  });
+
+  test("doesn't change a question whose result is showing", () => {
+    const terms = makeTerms(7);
+    const store = createLearnStore({ questionTypes: ["choice"] });
+    store.getState().initialize("Learn", "Definition", terms, terms, 0);
+    const first = store.getState().roundTimeline[0]!;
+    store.getState().answerIncorrectly("term-3");
+    store.getState().setQuestionTypes(["write"]);
+
+    const { roundTimeline } = store.getState();
+    expect(roundTimeline).toHaveLength(8);
+    expect(roundTimeline[0]).toBe(first);
+    expect(roundTimeline.slice(1).every((q) => q.type == "write")).toBe(true);
+    expect(roundTimeline[7]!.term.id).toBe(first.term.id);
+  });
+
+  test("always keeps one question type on", () => {
+    const { setTypeEnabled } = useLearnSettingsStore.getState();
+    setTypeEnabled("choice", false);
+    setTypeEnabled("write", false);
+    setTypeEnabled("flashcard", false);
+    expect(useLearnSettingsStore.getState().disabledTypes).toEqual([
+      "choice",
+      "write",
+    ]);
+    setTypeEnabled("write", true);
+    expect(useLearnSettingsStore.getState().disabledTypes).toEqual(["choice"]);
+  });
+
+  test("moves on after an accent slip, without mastering or missing the term", () => {
+    const terms = makeTerms(3);
+    const store = createLearnStore({ questionTypes: ["write"] });
+    store.getState().initialize("Learn", "Definition", terms, terms, 0);
+    const { term } = store.getState().roundTimeline[0]!;
+    store.getState().answerAccentSlip();
+    expect(store.getState().status).toBe("accentSlip");
+    store.getState().acknowledgeAccentSlip();
+
+    expect(term.correctness).toBe(1);
+    expect(term.incorrectCount).toBe(0);
+    expect(store.getState().roundCounter).toBe(1);
+    expect(store.getState().roundTimeline).toHaveLength(3);
+  });
+
+  test("offers the special characters of the side being typed", () => {
+    const terms = [{ ...makeTerm("a", "summer’s"), word: "l’été" }];
+    const store = createLearnStore();
+    store.getState().initialize("Learn", "Both", terms, terms, 0);
+    expect(store.getState().specialCharacters).toEqual({
+      Word: ["é"],
+      Definition: [],
+    });
   });
 });

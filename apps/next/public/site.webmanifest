@@ -1,6 +1,9 @@
 {
+  "id": "/",
   "name": "Quenti",
   "short_name": "Quenti",
+  "start_url": "/home",
+  "scope": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +16,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#F7FAFC",
+  "background_color": "#F7FAFC",
   "display": "standalone"
 }

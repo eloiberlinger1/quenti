@@ -13,6 +13,7 @@ import { useSetPropertiesStore } from "../../stores/use-set-properties-store";
 import { AnswerModeSection } from "./settings/answer-mode-section";
 import { ExtendedFeedbackSection } from "./settings/extended-feedback-bank-section";
 import { MultipleAnswerModeSection } from "./settings/multiple-answer-mode-section";
+import { QuestionTypesSection } from "./settings/question-types-section";
 import { ResetProgressSection } from "./settings/reset-progress-section";
 import { ShuffleLearnSection } from "./settings/shuffle-learn-section";
 import { StudyStarredSection } from "./settings/study-starred-section";
@@ -47,7 +48,6 @@ export const LearnSettingsModal: React.FC<LearnSettingsModal> = ({
 
   const shuffleLearn = useContainerContext((s) => s.shuffleLearn);
   const studyStarred = useContainerContext((s) => s.studyStarred);
-  const answerWith = useContainerContext((s) => s.answerWith);
   const multipleAnswerMode = useContainerContext((s) => s.multipleAnswerMode);
   const setIsDirty = useSetPropertiesStore((s) => s.setIsDirty);
 
@@ -58,9 +58,9 @@ export const LearnSettingsModal: React.FC<LearnSettingsModal> = ({
       <Modal
         isOpen={isOpen}
         onClose={() => {
+          // The direction and question types are applied right away
           const isDirty =
             container.shuffleLearn !== shuffleLearn ||
-            container.answerWith !== answerWith ||
             container.studyStarred !== studyStarred;
 
           setIsDirty(isDirty);
@@ -78,6 +78,8 @@ export const LearnSettingsModal: React.FC<LearnSettingsModal> = ({
             <ShuffleLearnSection />
             <Modal.Divider />
             <AnswerModeSection />
+            <Modal.Divider />
+            <QuestionTypesSection />
             {multipleAnswerMode !== "Unknown" && (
               <>
                 <Modal.Divider />

@@ -7,6 +7,8 @@ import { theme } from "@quenti/lib/chakra-theme";
 
 import { ChakraProvider } from "@chakra-ui/provider";
 
+import { StatusBarColor } from "./status-bar-color";
+
 const HighlightInit = dynamic(
   () => import("@highlight-run/next/client").then((mod) => mod.HighlightInit),
   { ssr: false },
@@ -53,6 +55,7 @@ type AppPropsWithChildren = AppProps & { children: React.ReactNode };
 export const AppProviders = (props: AppPropsWithChildren) => {
   return (
     <ChakraProvider theme={theme}>
+      <StatusBarColor />
       <TelemetryProvider>
         <HighlightInit
           manualStart

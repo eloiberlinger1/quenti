@@ -15,7 +15,8 @@ export const useTTS = () => {
 
   /** `lang` is a BCP-47 tag, e.g. "ja-JP" */
   const speak = React.useCallback(
-    (text: string, lang?: string) => storeSpeak(id, text, lang),
+    (text: string, lang?: string, afterAnswer?: boolean) =>
+      storeSpeak(id, text, lang, afterAnswer),
     [id, storeSpeak],
   );
   const stop = React.useCallback(() => storeStop(id), [id, storeStop]);

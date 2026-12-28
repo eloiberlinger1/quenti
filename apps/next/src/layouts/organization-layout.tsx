@@ -80,7 +80,12 @@ export const OrganizationLayout: React.FC<React.PropsWithChildren> = ({
         />
         <LazyWrapper>
           <ToastWrapper>
-            <Box pb="30" style={{ minHeight: "calc(100vh - 80px)" }}>
+            <Box
+              pb="30"
+              style={{
+                minHeight: "calc(var(--app-height) - var(--navbar-height))",
+              }}
+            >
               <Tabs
                 borderColor={borderColor}
                 size="sm"

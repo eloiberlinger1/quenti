@@ -25,9 +25,14 @@ import { ScriptFormatter } from "../../../components/script-formatter";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
 import { SpeakButton } from "../../../components/tts/speak-button";
 import { useAuthedSet } from "../../../hooks/use-set";
-import { useLearnContext } from "../../../stores/use-learn-store";
+import {
+  correctnessAfter,
+  useLearnContext,
+} from "../../../stores/use-learn-store";
 import { useTTSAvailable } from "../../../stores/use-tts-store";
 import { sideOf, word } from "../../../utils/terms";
+import { BOTTOM_BAR_SPACE } from "../bottom-bar";
+import { useSpeakAnswer } from "../use-speak-answer";
 
 interface ChoiceCardProps {
   active: Question;
@@ -43,6 +48,8 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
   const feedbackBank = useLearnContext((s) => s.feedbackBank);
 
   const ttsAvailable = useTTSAvailable();
+  const speakAnswer = useSpeakAnswer(active);
+  const correctRef = React.useRef<HTMLDivElement>(null);
 
   const [start] = React.useState(Date.now());
 
@@ -69,6 +76,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
     if (answered) return;
 
     const elapsed = Date.now() - start;
+    speakAnswer();
 
     if (term.id === active.term.id) {
       answerCorrectly(term.id);
@@ -77,7 +85,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
         id: active.term.id,
         containerId: container.id,
         mode: "Learn",
-        correctness: 1,
+        correctness: correctnessAfter(active),
         appearedInRound: active.term.appearedInRound || 0,
         incorrectCount: active.term.incorrectCount,
       });
@@ -108,6 +116,15 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
       });
     }
   };
+
+  React.useEffect(() => {
+    // Otherwise it could stay hidden below the bar that slides in
+    if (status == "incorrect")
+      correctRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+  }, [status]);
 
   const isCorrectTerm = (id: string) => !!answered && id === active.term.id;
   const isIncorrectTerm = (id: string) =>
@@ -164,21 +181,30 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
     <Stack spacing="3">
       <GenericLabel
         evaluation={
-          status && status !== "unknownPartial"
+          status == "correct" || status == "incorrect"
             ? status == "correct"
             : undefined
         }
       >
         {text}
       </GenericLabel>
-      <Grid gridTemplateColumns={{ base: "1fr", md: "1fr 1fr" }} gap="6">
+      <Grid
+        gridTemplateColumns={{ base: "1fr", md: "1fr 1fr" }}
+        gap={{ base: 3, md: 6 }}
+      >
         <ChoiceShortcutLayer
           choose={(i) => {
             if (active.choices.length > i) choose(active.choices[i]!);
           }}
         />
         {active.choices.map((choice, i) => (
-          <GridItem h="auto" key={i} position="relative">
+          <GridItem
+            h="auto"
+            key={i}
+            position="relative"
+            ref={choice.id === active.term.id ? correctRef : undefined}
+            scrollMarginBottom={BOTTOM_BAR_SPACE}
+          >
             <Button
               w="full"
               variant="outline"
@@ -186,9 +212,10 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
               pointerEvents={answered ? "none" : "auto"}
               borderWidth="2px"
               borderColor={colorForTerm(choice.id)}
-              pl="8"
-              pr={ttsAvailable ? "12" : "8"}
-              py="5"
+              pl={{ base: 4, md: 8 }}
+              pr={ttsAvailable ? "12" : { base: 4, md: 8 }}
+              py={{ base: 3, md: 5 }}
+              minH="14"
               h="full"
               colorScheme={colorSchemeForTerm(choice.id)}
               isDisabled={
@@ -262,7 +289,10 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
               text={word(active.answerMode, choice, "answer")}
               side={sideOf(active.answerMode, "answer")}
               position="absolute"
-              right="3"
+              right={{ base: 1, md: 3 }}
+              // Large enough to not select the answer by accident
+              h={{ base: 11, md: 6 }}
+              minW={{ base: 11, md: 6 }}
               top="50%"
               transform="translateY(-50%)"
               zIndex={1}

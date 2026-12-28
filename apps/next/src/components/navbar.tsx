@@ -38,8 +38,11 @@ export const Navbar: React.FC = () => {
   const router = useRouter();
 
   const { data: session, status } = useSession();
-  const { isOpen: isMobileMenuOpen, onToggle: onMobileMenuToggle } =
-    useDisclosure();
+  const {
+    isOpen: isMobileMenuOpen,
+    onToggle: onMobileMenuToggle,
+    onClose: onMobileMenuClose,
+  } = useDisclosure();
   const user = session?.user;
   const earlyClassAccess = useFeature(EnabledFeature.EarlyClassAccess);
 
@@ -128,7 +131,9 @@ export const Navbar: React.FC = () => {
                 </Avatar>
               )}
               <IconButton
-                aria-label={"Open menu"}
+                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={isMobileMenuOpen}
+                boxSize="44px"
                 icon={
                   isMobileMenuOpen ? (
                     <IconX size={20} />
@@ -143,7 +148,7 @@ export const Navbar: React.FC = () => {
             </HStack>
             <MobileMenu
               isOpen={isMobileMenuOpen}
-              onClose={onMobileMenuToggle}
+              onClose={onMobileMenuClose}
               onFolderClick={() => setFolderModalOpen(true)}
               onClassClick={onClassClick}
               onImportClick={() => {

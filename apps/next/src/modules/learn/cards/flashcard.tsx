@@ -6,7 +6,14 @@ import { GenericLabel } from "@quenti/components";
 import type { Question } from "@quenti/interfaces";
 import { api } from "@quenti/trpc";
 
-import { Button, SimpleGrid, Stack, useColorModeValue } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Portal,
+  SimpleGrid,
+  Stack,
+  useColorModeValue,
+} from "@chakra-ui/react";
 
 import { IconCheck, IconRotate2, IconX } from "@tabler/icons-react";
 
@@ -16,6 +23,10 @@ import {
   correctnessAfter,
   useLearnContext,
 } from "../../../stores/use-learn-store";
+import { BottomBar } from "../bottom-bar";
+
+/** A double tap on "Flip card" would otherwise also grade the card */
+const GRADE_DELAY = 300;
 
 export interface FlashcardCardProps {
   active: Question;
@@ -43,8 +54,13 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
   const [revealed, setRevealed] = React.useState(flipped);
   if (flipped && !revealed) setRevealed(true);
 
+  const revealedAt = React.useRef(0);
+  React.useEffect(() => {
+    if (revealed) revealedAt.current = Date.now();
+  }, [revealed]);
+
   const grade = (known: boolean) => {
-    if (!revealed) return;
+    if (!revealed || Date.now() - revealedAt.current < GRADE_DELAY) return;
 
     // Read first, since grading changes the term
     const { id, appearedInRound, incorrectCount } = active.term;
@@ -70,6 +86,44 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
     });
   };
 
+  const actions = revealed ? (
+    <SimpleGrid columns={2} spacing={{ base: 3, md: 6 }}>
+      <Button
+        size="lg"
+        variant="outline"
+        colorScheme="red"
+        borderColor={buttonBorder}
+        px="2"
+        fontSize={{ base: "md", md: "lg" }}
+        leftIcon={<IconX size={20} />}
+        onClick={() => grade(false)}
+      >
+        Still learning
+      </Button>
+      <Button
+        size="lg"
+        variant="outline"
+        colorScheme="green"
+        borderColor={buttonBorder}
+        px="2"
+        fontSize={{ base: "md", md: "lg" }}
+        leftIcon={<IconCheck size={20} />}
+        onClick={() => grade(true)}
+      >
+        I knew it
+      </Button>
+    </SimpleGrid>
+  ) : (
+    <Button
+      w="full"
+      size="lg"
+      leftIcon={<IconRotate2 size={20} />}
+      onClick={onFlip}
+    >
+      Flip card
+    </Button>
+  );
+
   return (
     <Stack spacing="3">
       <SortableShortcutLayer
@@ -84,34 +138,18 @@ export const FlashcardCard: React.FC<FlashcardCardProps> = ({
               active.answerMode == "Definition" ? "definition" : "term"
             }, then flip the card`}
       </GenericLabel>
-      {revealed ? (
-        <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={{ base: 3, md: 6 }}>
-          <Button
-            size="lg"
-            variant="outline"
-            colorScheme="red"
-            borderColor={buttonBorder}
-            leftIcon={<IconX size={20} />}
-            onClick={() => grade(false)}
-          >
-            Still learning
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            colorScheme="green"
-            borderColor={buttonBorder}
-            leftIcon={<IconCheck size={20} />}
-            onClick={() => grade(true)}
-          >
-            I knew it
-          </Button>
-        </SimpleGrid>
-      ) : (
-        <Button size="lg" leftIcon={<IconRotate2 size={20} />} onClick={onFlip}>
-          Flip card
-        </Button>
-      )}
+      <Box display={{ base: "none", md: "block" }}>{actions}</Box>
+      {/* Outside of the card, which would otherwise move this as it animates */}
+      <Portal>
+        <BottomBar
+          display={{ base: "block", md: "none" }}
+          position="fixed"
+          bottom="0"
+          zIndex={10}
+        >
+          {actions}
+        </BottomBar>
+      </Portal>
     </Stack>
   );
 };

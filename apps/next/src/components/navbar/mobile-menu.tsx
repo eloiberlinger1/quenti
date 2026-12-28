@@ -46,9 +46,10 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
 }) => {
   const router = useRouter();
   React.useEffect(() => {
-    if (isOpen) onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router.pathname]);
+    // Also fires when navigating to the page that is already open
+    router.events.on("routeChangeComplete", onClose);
+    return () => router.events.off("routeChangeComplete", onClose);
+  }, [router.events, onClose]);
 
   const { data: session, status } = useSession()!;
   const menuBg = useColorModeValue("white", "gray.800");
@@ -56,8 +57,9 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
   React.useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
+      return () => {
+        document.body.style.overflow = "";
+      };
     }
   }, [isOpen]);
 
@@ -70,7 +72,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
         top="80px"
         left="0"
         w="full"
-        h="calc(100vh - 80px)"
+        h="calc(var(--app-height) - var(--navbar-height))"
         pointerEvents={isOpen ? "auto" : "none"}
         className="backdrop-blur-sm"
         bg="rgba(247, 250, 252, 0.75)"
@@ -86,18 +88,23 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
       <Stack
         pos="absolute"
         insetX={0}
+        maxH="calc(var(--app-height) - var(--navbar-height))"
+        overflowY="auto"
+        overscrollBehavior="contain"
         opacity={isOpen ? 1 : 0}
-        transition="opacity ease-in-out 200ms"
+        visibility={isOpen ? "visible" : "hidden"}
+        transition="opacity ease-in-out 200ms, visibility 200ms"
         pointerEvents={isOpen ? "auto" : "none"}
         className="backdrop-blur-2xl"
         px="6"
-        py="6"
         pt="10"
+        pb="calc(var(--safe-bottom) + 24px)"
         spacing={8}
       >
         <Stack spacing={4}>
           {session?.user && (
             <Button
+              h="44px"
               variant="outline"
               colorScheme="gray"
               fontWeight={700}
@@ -121,6 +128,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
               <MenuButton>
                 <Button
                   w="full"
+                  h="44px"
                   fontWeight={700}
                   fontSize="sm"
                   rightIcon={
@@ -140,7 +148,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                 bg={menuBg}
                 py={0}
                 overflow="hidden"
-                w="calc(100vw - 48px)"
+                w="calc(100vw - 48px - var(--safe-left) - var(--safe-right))"
               >
                 <NextLink href="/create" passHref>
                   <MenuOption
@@ -154,19 +162,28 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                 <MenuOption
                   icon={<IconCloudDownload size={20} />}
                   label="Import from Quizlet"
-                  onClick={onImportClick}
+                  onClick={() => {
+                    onClose();
+                    onImportClick();
+                  }}
                 />
                 <MenuDivider />
                 <MenuOption
                   icon={<IconFolder size={20} />}
                   label="Folder"
-                  onClick={onFolderClick}
+                  onClick={() => {
+                    onClose();
+                    onFolderClick();
+                  }}
                 />
                 <TeacherOnly>
                   <MenuOption
                     icon={<IconSchool size={20} />}
                     label="Class"
-                    onClick={onClassClick}
+                    onClick={() => {
+                      onClose();
+                      onClassClick();
+                    }}
                   />
                 </TeacherOnly>
               </MenuList>
@@ -175,6 +192,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
           {status !== "loading" && !session && (
             <>
               <Button
+                h="44px"
                 variant="ghost"
                 colorScheme="gray"
                 as={Link}
@@ -183,6 +201,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                 Features
               </Button>
               <Button
+                h="44px"
                 variant="ghost"
                 colorScheme="gray"
                 as={Link}
@@ -191,6 +210,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                 Solutions
               </Button>
               <Button
+                h="44px"
                 variant="ghost"
                 colorScheme="gray"
                 as={Link}
@@ -200,6 +220,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
               </Button>
               <Button
                 mt="4"
+                h="44px"
                 colorScheme="gray"
                 variant="outline"
                 as={Link}

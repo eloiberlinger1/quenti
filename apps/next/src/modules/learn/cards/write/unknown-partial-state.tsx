@@ -144,7 +144,10 @@ export const UnknownPartialState: React.FC<UnknownPartialStateProps> = ({
           This question seems to have multiple answers. How should we grade
           this?
         </GenericLabel>
-        <Grid gridTemplateColumns={{ base: "1fr", md: "1fr 1fr" }} gap="6">
+        <Grid
+          gridTemplateColumns={{ base: "1fr", md: "1fr 1fr" }}
+          gap={{ base: 3, md: 6 }}
+        >
           <GridItem>
             <ChoiceOption
               i={0}
@@ -187,8 +190,9 @@ const ChoiceOption: React.FC<ChoiceOptionProps> = ({
     <Button
       w="full"
       variant="outline"
-      px="8"
-      py="5"
+      px={{ base: 4, md: 8 }}
+      py={{ base: 3, md: 5 }}
+      minH="14"
       h="full"
       rounded="xl"
       borderWidth="2px"
