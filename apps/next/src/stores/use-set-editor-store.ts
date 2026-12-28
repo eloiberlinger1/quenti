@@ -80,6 +80,7 @@ interface SetEditorState extends SetEditorProps {
   setLastCreated: (id: string) => void;
   setCurrentActiveRank: (id: number) => void;
   onSubscribeDelegate: () => void;
+  retrySaves: () => void;
   onComplete: () => void;
 }
 
@@ -332,6 +333,9 @@ export const createSetEditorStore = (
       },
       onSubscribeDelegate: () => {
         behaviors?.onSubscribeDelegate?.();
+      },
+      retrySaves: () => {
+        behaviors?.retrySaves?.();
       },
       onComplete: () => {
         behaviors?.onComplete?.();

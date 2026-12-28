@@ -1,20 +1,50 @@
-/** Runs saves one after the other, in the order in which they were made */
-export const createSaveQueue = (
-  onPendingChange?: (pending: number) => void,
-) => {
-  let last: Promise<unknown> = Promise.resolve();
-  let pending = 0;
+interface SaveQueueOptions {
+  onStart?: () => void;
+  onFinish?: () => void;
+  onError?: (error: unknown) => void;
+  /** Whether trying the same save again could work */
+  canRetry?: (error: unknown) => boolean;
+}
 
-  return (save: () => Promise<unknown>) => {
-    onPendingChange?.(++pending);
+/**
+ * Runs saves one after the other, in the order in which they were made. A save
+ * that can be retried stays first in line, and runs again with the next save or
+ * when calling `retry`.
+ */
+export const createSaveQueue = ({
+  onStart,
+  onFinish,
+  onError,
+  canRetry = () => true,
+}: SaveQueueOptions = {}) => {
+  const saves: (() => Promise<unknown>)[] = [];
+  let running = false;
 
-    last = last
-      .then(save)
-      // A failed save must not block the next ones
-      .catch(() => undefined)
-      .then(() => onPendingChange?.(--pending));
-    return last;
+  const retry = async () => {
+    if (running || !saves.length) return;
+    running = true;
+    onStart?.();
+
+    while (saves.length) {
+      try {
+        await saves[0]!();
+      } catch (error) {
+        onError?.(error);
+        if (canRetry(error)) break;
+      }
+      saves.shift();
+    }
+
+    running = false;
+    onFinish?.();
   };
+
+  const add = (save: () => Promise<unknown>) => {
+    saves.push(save);
+    return retry();
+  };
+
+  return { add, retry };
 };
 
 /**

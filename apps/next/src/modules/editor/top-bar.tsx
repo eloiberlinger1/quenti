@@ -30,7 +30,10 @@ import {
 import { ConfirmModal } from "../../components/confirm-modal";
 import { MenuOption } from "../../components/menu-option";
 import { editorEventChannel } from "../../events/editor";
-import { useSetEditorContext } from "../../stores/use-set-editor-store";
+import {
+  SetEditorStoreContext,
+  useSetEditorContext,
+} from "../../stores/use-set-editor-store";
 import { plural } from "../../utils/string";
 import { getRelativeTime } from "../../utils/time";
 
@@ -43,6 +46,9 @@ export const TopBar = () => {
   const saveError = useSetEditorContext((s) => s.saveError);
   const savedAt = useSetEditorContext((s) => s.savedAt);
   const numTerms = useSetEditorContext((s) => s.serverTerms.length);
+  const store = React.useContext(SetEditorStoreContext)!;
+  const setSaveError = useSetEditorContext((s) => s.setSaveError);
+  const retrySaves = useSetEditorContext((s) => s.retrySaves);
   const onComplete = useSetEditorContext((s) => s.onComplete);
 
   const isSaving = useSetEditorContext((s) => s.isSaving);
@@ -149,11 +155,15 @@ export const TopBar = () => {
               // Fields save when they lose focus, which tapping a button does
               // not always do on iOS
               (document.activeElement as HTMLElement | null)?.blur();
+              setSaveError(undefined);
+              retrySaves();
 
               const complete = () => {
                 setTimeout(() => {
-                  if (!isSavingRef.current) onComplete();
-                  else complete();
+                  if (isSavingRef.current) complete();
+                  // Leaving would lose the changes that are not saved
+                  else if (store.getState().saveError) setIsLoading(false);
+                  else onComplete();
                 }, 100);
               };
               complete();

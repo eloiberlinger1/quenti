@@ -13,6 +13,15 @@ import {
 } from "../../stores/use-set-editor-store";
 import { createSaveQueue, matchImportedIds } from "../../utils/save-queue";
 
+// By default, saves made offline wait silently for the connection
+const failOffline = { networkMode: "always" } as const;
+
+/** Errors of the server about the save itself will not go away by retrying */
+const canRetrySave = (error: unknown) => {
+  const status = (error as { data?: { httpStatus?: number } }).data?.httpStatus;
+  return !status || ![400, 403, 404, 412].includes(status);
+};
+
 export const EditorContextLayer: React.FC<
   React.PropsWithChildren<{
     data:
@@ -26,10 +35,32 @@ export const EditorContextLayer: React.FC<
 
   const [savedLocally, setSavedLocally] = React.useState(false);
 
-  const [pendingSaves, setPendingSaves] = React.useState(0);
+  const showSaveError = (error: unknown) =>
+    storeRef
+      .current!.getState()
+      .setSaveError(
+        canRetrySave(error)
+          ? `Changes not saved. Check your connection, then tap ${
+              mode == "edit" ? "Done" : "Create"
+            } to retry.`
+          : (error as Error).message,
+      );
+
+  const [isSavingQueue, setIsSavingQueue] = React.useState(false);
   // Cards can be edited, moved or deleted before the server has assigned their
   // id, so saves run in order and look up the id by client key when they start
-  const [enqueue] = React.useState(() => createSaveQueue(setPendingSaves));
+  const [queue] = React.useState(() =>
+    createSaveQueue({
+      onStart: () => {
+        storeRef.current!.getState().setSaveError(undefined);
+        setIsSavingQueue(true);
+      },
+      onFinish: () => setIsSavingQueue(false),
+      onError: showSaveError,
+      canRetry: canRetrySave,
+    }),
+  );
+  const enqueue = queue.add;
   const serverIds = React.useRef(new Map<string, string>());
   const getServerId = (id: string) => serverIds.current.get(id) ?? id;
   const findTerm = (id: string) =>
@@ -38,53 +69,40 @@ export const EditorContextLayer: React.FC<
       .terms.find((x) => x.id === id || x.clientKey === id);
 
   const apiCreate = api.studySets.create.useMutation({
+    ...failOffline,
     onSuccess: async (data) => {
       await router.push(`/${data.id}`);
     },
     onError: (e) => {
-      const state = storeRef.current!.getState();
-
-      state.setIsLoading(false);
-      state.setSaveError(
-        e.message || "An unknown error occurred. Please try again.",
-      );
+      storeRef.current!.getState().setIsLoading(false);
+      showSaveError(e);
     },
   });
-  const apiEditSet = api.studySets.edit.useMutation({
-    onSuccess: () => {
-      storeRef.current!.getState().setSaveError(undefined);
-    },
-    onError: (e) => {
-      const state = storeRef.current!.getState();
-
-      state.setIsLoading(false);
-      state.setSaveError(
-        e.message || "An unknown error occurred. Please try again.",
-      );
-    },
-  });
+  const apiEditSet = api.studySets.edit.useMutation(failOffline);
 
   const apiSetClassesWithAccess = api.studySets.setAllowedClasses.useMutation();
 
-  const apiAddTerm = api.terms.add.useMutation();
-  const apiBulkAddTerms = api.terms.bulkAdd.useMutation();
+  const apiAddTerm = api.terms.add.useMutation(failOffline);
+  const apiBulkAddTerms = api.terms.bulkAdd.useMutation(failOffline);
   const apiBulkDeleteTerms = api.terms.bulkDelete.useMutation({
+    ...failOffline,
     onSuccess: (_, { terms }) => {
       const state = storeRef.current!.getState();
       state.removeServerTerms(terms);
     },
   });
   const apiDeleteTerm = api.terms.delete.useMutation({
+    ...failOffline,
     onSuccess: (data) => {
       const state = storeRef.current!.getState();
       state.removeServerTerms([data.deleted]);
     },
   });
-  const apiEditTerm = api.terms.edit.useMutation();
-  const apiBulkEdit = api.terms.bulkEdit.useMutation();
+  const apiEditTerm = api.terms.edit.useMutation(failOffline);
+  const apiBulkEdit = api.terms.bulkEdit.useMutation(failOffline);
   const apiSetImage = api.terms.setImage.useMutation();
   const apiRemoveImage = api.terms.removeImage.useMutation();
-  const apiReorderTerm = api.terms.reorder.useMutation();
+  const apiReorderTerm = api.terms.reorder.useMutation(failOffline);
 
   const apiUploadImage = api.terms.uploadImage.useMutation({
     onSuccess: (jwt) => {
@@ -133,20 +151,24 @@ export const EditorContextLayer: React.FC<
     addServerTerms([created.id].concat(merges.map((x) => x.id)));
   };
 
-  const isSaving =
-    !!pendingSaves || apiEditSet.isLoading || apiSetClassesWithAccess.isLoading;
+  const isSaving = isSavingQueue || apiSetClassesWithAccess.isLoading;
 
   React.useEffect(() => {
     const state = storeRef.current!.getState();
     state.setIsSaving(isSaving);
     if (isSaving) setSavedLocally(true);
 
-    if (!isSaving && savedLocally) {
+    if (!isSaving && savedLocally && !state.saveError)
       state.setSavedAt(new Date());
-      state.setSaveError(undefined);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSaving]);
+
+  React.useEffect(() => {
+    const retry = () => void queue.retry();
+
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [queue]);
 
   React.useEffect(() => {
     // Needed because IDs may be innacurate at the time the modal is opened
@@ -215,14 +237,16 @@ export const EditorContextLayer: React.FC<
           });
         },
         bulkAddTerms: (terms, deleted, clientKeys) => {
-          void enqueue(async () => {
-            if (!!deleted?.length) {
-              await apiBulkDeleteTerms.mutateAsync({
+          if (!!deleted?.length) {
+            void enqueue(() =>
+              apiBulkDeleteTerms.mutateAsync({
                 studySetId: data.id,
                 terms: deleted,
-              });
-            }
+              }),
+            );
+          }
 
+          void enqueue(async () => {
             const serverTerms = await apiBulkAddTerms.mutateAsync({
               studySetId: data.id,
               terms,
@@ -334,7 +358,7 @@ export const EditorContextLayer: React.FC<
           });
         },
         onSubscribeDelegate: () => {
-          void (async () => {
+          void enqueue(async () => {
             const state = storeRef.current!.getState();
 
             await apiEditSet.mutateAsync({
@@ -346,8 +370,9 @@ export const EditorContextLayer: React.FC<
               definitionLanguage: state.definitionLanguage,
               visibility: state.visibility,
             });
-          })();
+          });
         },
+        retrySaves: () => void queue.retry(),
         onComplete: () => {
           const push = () => void router.push(`/${data.id}`);
 
