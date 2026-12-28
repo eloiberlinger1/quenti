@@ -307,3 +307,137 @@ describe("Learn mode settings", () => {
     });
   });
 });
+
+describe("Learn mode synonyms and one-sided terms", () => {
+  test("never offers a synonym as a wrong option, in both directions", () => {
+    // Answering with the word: the prompt is the definition, so terms
+    // sharing a definition are also right answers
+    const car = { ...makeTerm("car", "the car"), word: "la voiture" };
+    const auto = { ...makeTerm("auto", "the car"), word: "l'auto" };
+    const terms = [
+      car,
+      auto,
+      makeTerm("house", "the house"),
+      makeTerm("bread", "bread"),
+    ];
+
+    const store = createLearnStore({ questionTypes: ["choice"] });
+    store.getState().initialize("Learn", "Word", terms, terms, 0);
+
+    for (const question of store.getState().roundTimeline) {
+      expect(question.type).toBe("choice");
+      const ids = question.choices.map((c) => c.id);
+      if (question.term.id == "car") expect(ids).not.toContain("auto");
+      if (question.term.id == "auto") expect(ids).not.toContain("car");
+    }
+
+    // Answering with the definition: the prompt is the word, so terms
+    // sharing a word are also right answers
+    const chat = { ...makeTerm("chat", "the cat"), word: "le chat" };
+    const chat2 = { ...makeTerm("chat2", "the dog"), word: "le chat" };
+    const homonyms = [
+      chat,
+      chat2,
+      makeTerm("house", "the house"),
+      makeTerm("bread", "bread"),
+    ];
+
+    const store2 = createLearnStore({ questionTypes: ["choice"] });
+    store2.getState().initialize("Learn", "Definition", homonyms, homonyms, 0);
+
+    for (const question of store2.getState().roundTimeline) {
+      expect(question.type).toBe("choice");
+      const ids = question.choices.map((c) => c.id);
+      if (question.term.id == "chat") expect(ids).not.toContain("chat2");
+      if (question.term.id == "chat2") expect(ids).not.toContain("chat");
+    }
+  });
+
+  test("never offers a blank answer as an option", () => {
+    const blank = makeTerm("blank", "");
+    const terms = [
+      makeTerm("a", "definition a"),
+      makeTerm("b", "definition b"),
+      blank,
+    ];
+
+    const store = createLearnStore({ questionTypes: ["choice"] });
+    store.getState().initialize("Learn", "Definition", terms, terms, 0);
+
+    for (const question of store.getState().roundTimeline) {
+      if (question.term.id == "blank") {
+        // Its own answer side is empty: no choice or written question
+        expect(question.type).toBe("flashcard");
+        continue;
+      }
+      expect(question.type).toBe("choice");
+      expect(question.choices.map((c) => c.id)).not.toContain("blank");
+      for (const choice of question.choices)
+        expect(choice.definition.trim()).not.toBe("");
+    }
+  });
+
+  test("asks the other direction when the prompt side is empty", () => {
+    // Only a word: answering with the word would show an empty prompt
+    const wordOnly = { ...makeTerm("word-only", ""), word: "le chien" };
+    const store = createLearnStore();
+    store.getState().initialize("Learn", "Word", [wordOnly], [wordOnly], 0);
+
+    const question = store.getState().roundTimeline[0]!;
+    expect(question.answerMode).toBe("Definition");
+    // The answer side is empty too, so only a self-graded flashcard works
+    expect(question.type).toBe("flashcard");
+
+    // Only a definition: answering with the definition would show an empty prompt
+    const definitionOnly = makeTerm("definition-only", "the dog");
+    definitionOnly.word = "";
+    const store2 = createLearnStore();
+    store2
+      .getState()
+      .initialize("Learn", "Definition", [definitionOnly], [definitionOnly], 0);
+
+    const question2 = store2.getState().roundTimeline[0]!;
+    expect(question2.answerMode).toBe("Word");
+    expect(question2.type).toBe("flashcard");
+  });
+
+  test("keeps an image-only side askable in both directions", () => {
+    const imaged = { ...makeTerm("imaged", ""), assetUrl: "img.png" };
+    const store = createLearnStore({ questionTypes: ["choice"] });
+    store.getState().initialize("Learn", "Word", [imaged], [imaged], 0);
+
+    // The image illustrates the definition, which is the prompt here
+    expect(store.getState().roundTimeline[0]!.answerMode).toBe("Word");
+  });
+
+  test("skips terms with no content on either side, and still completes", () => {
+    const empty = makeTerm("empty", "");
+    empty.word = "";
+    const normal = makeTerm("normal", "definition");
+
+    // A set with only empty terms completes right away
+    const store = createLearnStore();
+    store.getState().initialize("Learn", "Definition", [empty], [empty], 0);
+    expect(store.getState().completed).toBe(true);
+    expect(store.getState().roundTimeline).toHaveLength(0);
+
+    // Empty terms are left out of the rounds
+    const store2 = createLearnStore();
+    store2
+      .getState()
+      .initialize("Learn", "Definition", [normal, empty], [normal, empty], 0);
+    expect(store2.getState().roundTimeline.map((q) => q.term.id)).toEqual([
+      "normal",
+    ]);
+
+    // The session can still be completed
+    let questions = 0;
+    while (!store2.getState().completed && questions++ < 200) {
+      const state = store2.getState();
+      const { term } = state.roundTimeline[state.roundCounter]!;
+      state.correctFromUnknown(term.id);
+      if (store2.getState().roundSummary) store2.getState().nextRound();
+    }
+    expect(store2.getState().completed).toBe(true);
+  });
+});

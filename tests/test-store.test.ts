@@ -152,4 +152,51 @@ describe("Test store question generation", () => {
 
     expect(store.getState().result!.score).toBe(2);
   });
+
+  test("a multiple choice question with a blank answer becomes true/false", () => {
+    const store = createTestStore();
+    store
+      .getState()
+      .initialize(
+        [makeTerm("only", "word", "")],
+        [],
+        1,
+        [TestQuestionType.MultipleChoice],
+        false,
+        "Definition",
+      );
+
+    const { timeline, outline } = store.getState();
+    expect(timeline).toHaveLength(1);
+    // Never an unanswerable written question, and the outline stays in sync
+    expect(timeline[0]!.type).toBe(TestQuestionType.TrueFalse);
+    expect(outline[0]!.type).toBe(TestQuestionType.TrueFalse);
+  });
+
+  test("results don't list question types that have no questions", () => {
+    const store = createTestStore();
+    store
+      .getState()
+      .initialize(
+        [makeTerm("only", "word", "definition")],
+        [],
+        1,
+        [TestQuestionType.MultipleChoice],
+        false,
+        "Definition",
+      );
+
+    // The only multiple choice question degrades to a written one
+    store.getState().answerQuestion(0, "definition");
+    store.getState().submit([]);
+
+    const { byType } = store.getState().result!;
+    expect(byType.every((t) => t.total > 0)).toBe(true);
+    expect(byType.map((t) => t.type)).toEqual([TestQuestionType.Write]);
+    expect(byType[0]).toEqual({
+      type: TestQuestionType.Write,
+      score: 1,
+      total: 1,
+    });
+  });
 });

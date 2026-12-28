@@ -373,7 +373,9 @@ export const createTestStore = (
               type: t,
               score: 0,
               total: getNumberOfQuestions(t),
-            }));
+            }))
+            // A type whose questions all degraded has nothing to show
+            .filter((t) => t.total > 0);
         const byQuestion: NonNullable<TestStoreProps["result"]>["byQuestion"] =
           state.timeline.map((_, i) => ({
             index: i,
