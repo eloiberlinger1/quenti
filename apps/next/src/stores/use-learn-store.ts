@@ -44,9 +44,9 @@ export const QUESTION_TYPES: QuestionType[] = ["choice", "write", "flashcard"];
 const randomSide = (): ResolvedAnswerMode =>
   Math.random() < 0.5 ? "Definition" : "Word";
 
-/** A term with no text or image on either side can't be asked in any direction */
-const askable = (term: StudiableTermWithDistractors) =>
-  sideHasContent("Word", term, "prompt") ||
+/** A term with nothing on one of its sides has no question or no answer to show */
+const isComplete = (term: StudiableTermWithDistractors) =>
+  sideHasContent("Word", term, "prompt") &&
   sideHasContent("Definition", term, "prompt");
 
 /** The correctness of a term after answering the question correctly */
@@ -90,24 +90,14 @@ const createQuestion = (
   { answerMode: chosenMode, allTerms, questionTypes }: PlanOptions,
 ): Question => {
   // Flashcards are always turned in both directions
-  let answerMode: ResolvedAnswerMode =
+  const answerMode: ResolvedAnswerMode =
     chosenMode == "Both" || preferredType == "flashcard"
       ? randomSide()
       : chosenMode;
 
-  // A prompt side without text or image would show an empty question; ask
-  // the other direction instead
-  if (!sideHasContent(answerMode, term, "prompt")) {
-    const other: ResolvedAnswerMode =
-      answerMode == "Word" ? "Definition" : "Word";
-    if (sideHasContent(other, term, "prompt")) answerMode = other;
-  }
-
   const choices = createChoices(term, allTerms, answerMode);
   const isPossible = (type: QuestionType) => {
-    // An answer side without text or image would give an empty option
-    if (type == "choice")
-      return choices.length > 1 && sideHasContent(answerMode, term, "answer");
+    if (type == "choice") return choices.length > 1;
     // There's nothing to type if the answer is only an image
     if (type == "write") return !!word(answerMode, term, "answer").trim();
     return true;
@@ -184,6 +174,8 @@ export interface LearnStoreProps {
   /** The types that are turned on, always at least one */
   questionTypes: QuestionType[];
   studiableTerms: StudiableTermWithDistractors[];
+  /** Left out because one of their sides is empty */
+  incompleteTerms: StudiableTermWithDistractors[];
   allTerms: TermWithDistractors[];
   numTerms: number;
   termsThisRound: number;
@@ -235,6 +227,7 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
     answerMode: "Definition",
     questionTypes: QUESTION_TYPES,
     studiableTerms: [],
+    incompleteTerms: [],
     allTerms: [],
     numTerms: 0,
     termsThisRound: 0,
@@ -251,11 +244,14 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
     subscribeWithSelector((set) => ({
       ...DEFAULT_PROPS,
       ...initProps,
-      initialize: (mode, answerMode, studiableTerms, allTerms, round) => {
+      initialize: (mode, answerMode, terms, allTerms, round) => {
+        const studiableTerms = terms.filter(isComplete);
+
         set({
           mode,
           answerMode,
           studiableTerms,
+          incompleteTerms: terms.filter((x) => !isComplete(x)),
           allTerms,
           numTerms: studiableTerms.length,
           currentRound: round,
@@ -458,9 +454,6 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
             .concat(unstudied)
             // Add the rest of the familiar terms if there's nothing else left
             .concat(familiarTerms.filter((x) => !isDue(x)))
-            // Skip terms that can't be asked in any direction, so the
-            // session can still be completed
-            .filter(askable)
             .slice(0, LEARN_TERMS_IN_ROUND);
 
           // For each term that hasn't been seen (correctness == 0), set the round it appeared in as the current round

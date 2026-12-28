@@ -3,6 +3,7 @@ import { useSession } from "next-auth/react";
 import { Modal } from "@quenti/components/modal";
 
 import { Authed } from "../../components/authed";
+import { PinyinSettings } from "../../components/pinyin/pinyin-settings";
 import { TTSSettings } from "../../components/tts/tts-settings";
 import { useSetFolderUnison } from "../../hooks/use-set-folder-unison";
 import { useContainerContext } from "../../stores/use-container-store";
@@ -43,6 +44,8 @@ export const FlashcardsSettingsModal: React.FC<
           <Modal.Divider />
           <CardsAnswerModeSection />
           <StudyStarredSection />
+          <Modal.Divider />
+          <PinyinSettings />
           <Modal.Divider />
           <TTSSettings />
         </Modal.Body>

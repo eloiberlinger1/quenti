@@ -32,6 +32,7 @@ import {
 
 import { IconX } from "@tabler/icons-react";
 
+import { Pinyin } from "../../../components/pinyin/pinyin";
 import { ScriptFormatter } from "../../../components/script-formatter";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
 import { SpeakButton } from "../../../components/tts/speak-button";
@@ -128,11 +129,18 @@ const InteractiveMatchCard: React.FC<CardProps> = ({ i }) => {
               <Draggable id={term.id} key={term.id}>
                 <ExternalWrapper id={term.id}>
                   <HStack>
-                    <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
-                      <ScriptFormatter>
-                        {word(question.answerMode, term, "answer")}
-                      </ScriptFormatter>
-                    </Text>
+                    <Box>
+                      <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
+                        <ScriptFormatter>
+                          {word(question.answerMode, term, "answer")}
+                        </ScriptFormatter>
+                      </Text>
+                      <Pinyin
+                        text={word(question.answerMode, term, "answer")}
+                        side={sideOf(question.answerMode, "answer")}
+                        revealed={false}
+                      />
+                    </Box>
                     <SpeakButton
                       text={word(question.answerMode, term, "answer")}
                       side={sideOf(question.answerMode, "answer")}
@@ -179,11 +187,18 @@ const InteractiveMatchCard: React.FC<CardProps> = ({ i }) => {
                   order={{ base: i, md: i + 1 }}
                 >
                   <HStack justifyContent="space-between" gap="4" w="full">
-                    <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
-                      <ScriptFormatter>
-                        {word(question.answerMode, term, "prompt")}
-                      </ScriptFormatter>
-                    </Text>
+                    <Box>
+                      <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
+                        <ScriptFormatter>
+                          {word(question.answerMode, term, "prompt")}
+                        </ScriptFormatter>
+                      </Text>
+                      <Pinyin
+                        text={word(question.answerMode, term, "prompt")}
+                        side={sideOf(question.answerMode, "prompt")}
+                        revealed={false}
+                      />
+                    </Box>
                     <HStack>
                       <SpeakButton
                         text={word(question.answerMode, term, "prompt")}
@@ -233,15 +248,21 @@ const ResultsMatchCard: React.FC<CardProps> = ({ i }) => {
           <React.Fragment key={i}>
             <Stack key={term.id} spacing="6">
               <Flex w="full" justifyContent="space-between" gap="4">
-                <Text
-                  whiteSpace="pre-wrap"
-                  fontSize={{ base: "md", sm: "lg" }}
-                  overflowWrap="anywhere"
-                >
-                  <ScriptFormatter>
-                    {word(question.answerMode, term, "prompt")}
-                  </ScriptFormatter>
-                </Text>
+                <Box>
+                  <Text
+                    whiteSpace="pre-wrap"
+                    fontSize={{ base: "md", sm: "lg" }}
+                    overflowWrap="anywhere"
+                  >
+                    <ScriptFormatter>
+                      {word(question.answerMode, term, "prompt")}
+                    </ScriptFormatter>
+                  </Text>
+                  <Pinyin
+                    text={word(question.answerMode, term, "prompt")}
+                    side={sideOf(question.answerMode, "prompt")}
+                  />
+                </Box>
                 <HStack alignItems="start">
                   <SpeakButton
                     text={word(question.answerMode, term, "prompt")}
@@ -301,6 +322,10 @@ const ResultsMatchCard: React.FC<CardProps> = ({ i }) => {
                   <EvaluatedTrue>
                     {word(question.answerMode, term, "answer")}
                   </EvaluatedTrue>
+                  <Pinyin
+                    text={word(question.answerMode, term, "answer")}
+                    side={sideOf(question.answerMode, "answer")}
+                  />
                 </Stack>
               </SimpleGrid>
             </Stack>

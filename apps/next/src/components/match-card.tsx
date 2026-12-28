@@ -3,10 +3,18 @@ import React from "react";
 
 import { Display } from "@quenti/components/display";
 
-import { Card, HStack, Stack, Text, useColorModeValue } from "@chakra-ui/react";
+import {
+  Box,
+  Card,
+  HStack,
+  Stack,
+  Text,
+  useColorModeValue,
+} from "@chakra-ui/react";
 
 import { MATCH_SHUFFLE_TIME } from "../../../../packages/lib/constants/match";
 import { type MatchItem, useMatchContext } from "../stores/use-match-store";
+import { Pinyin } from "./pinyin/pinyin";
 import { SquareAssetPreview } from "./terms/square-asset-preview";
 import { SpeakButton } from "./tts/speak-button";
 
@@ -130,9 +138,17 @@ export const RawMatchCard: React.FC<MatchCardProps> = ({
             />
           )}
           <HStack justifyContent="space-between">
-            <Text fontSize="sm">
-              <Display text={term.word} richText={term.richWord} />
-            </Text>
+            <Box>
+              <Text fontSize="sm">
+                <Display text={term.word} richText={term.richWord} />
+              </Text>
+              <Pinyin
+                text={term.word}
+                side={term.type}
+                studySetId={term.studySetId}
+                fontSize="xs"
+              />
+            </Box>
             <SpeakButton
               text={term.word}
               side={term.type}

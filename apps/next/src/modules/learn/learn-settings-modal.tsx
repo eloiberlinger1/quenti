@@ -5,6 +5,7 @@ import { EnabledFeature } from "@quenti/lib/feature";
 
 import { useMediaQuery } from "@chakra-ui/react";
 
+import { PinyinSettings } from "../../components/pinyin/pinyin-settings";
 import { TTSSettings } from "../../components/tts/tts-settings";
 import { useFeature } from "../../hooks/use-feature";
 import { useAuthedSet } from "../../hooks/use-set";
@@ -86,6 +87,8 @@ export const LearnSettingsModal: React.FC<LearnSettingsModal> = ({
                 <MultipleAnswerModeSection />
               </>
             )}
+            <Modal.Divider />
+            <PinyinSettings />
             <Modal.Divider />
             <TTSSettings />
             <Modal.Divider />

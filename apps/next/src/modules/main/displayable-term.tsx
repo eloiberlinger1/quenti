@@ -27,6 +27,7 @@ import { IconEditCircle, IconStar, IconStarFilled } from "@tabler/icons-react";
 
 import { resize } from "../../common/cdn-loaders";
 import { PhotoView } from "../../components/photo-view/photo-view";
+import { Pinyin } from "../../components/pinyin/pinyin";
 import { SetCreatorOnly } from "../../components/set-creator-only";
 import { TermAuthorAvatar } from "../../components/term-author-avatar";
 import { SpeakButton } from "../../components/tts/speak-button";
@@ -201,14 +202,20 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
             </Stack>
           ) : (
             <Flex w="full" gap="2">
-              <Text
-                w="full"
-                whiteSpace="pre-wrap"
-                overflowWrap="anywhere"
-                lineHeight={1.6}
-              >
-                <Display text={cache.word} richText={cache.wordRichText} />
-              </Text>
+              <Box w="full">
+                <Text
+                  whiteSpace="pre-wrap"
+                  overflowWrap="anywhere"
+                  lineHeight={1.6}
+                >
+                  <Display text={cache.word} richText={cache.wordRichText} />
+                </Text>
+                <Pinyin
+                  text={cache.word}
+                  side="word"
+                  studySetId={term.studySetId}
+                />
+              </Box>
               <SpeakButton
                 text={cache.word}
                 side="word"
@@ -238,17 +245,23 @@ export const DisplayableTerm: React.FC<DisplayableTermProps> = ({ term }) => {
             </Stack>
           ) : (
             <Flex w="full" gap="2">
-              <Text
-                w="full"
-                whiteSpace="pre-wrap"
-                overflowWrap="anywhere"
-                lineHeight={1.6}
-              >
-                <Display
+              <Box w="full">
+                <Text
+                  whiteSpace="pre-wrap"
+                  overflowWrap="anywhere"
+                  lineHeight={1.6}
+                >
+                  <Display
+                    text={cache.definition}
+                    richText={cache.definitionRichText}
+                  />
+                </Text>
+                <Pinyin
                   text={cache.definition}
-                  richText={cache.definitionRichText}
+                  side="definition"
+                  studySetId={term.studySetId}
                 />
-              </Text>
+              </Box>
               <SpeakButton
                 text={cache.definition}
                 side="definition"

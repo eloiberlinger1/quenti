@@ -37,13 +37,26 @@ export const CompletedView = () => {
     },
   });
 
+  // Every term was left out, see IncompleteNotice
+  const nothingToLearn = useLearnContext(
+    (s) => !s.numTerms && !!s.incompleteTerms.length,
+  );
+
   React.useEffect(() => {
-    effectChannel.emit("confetti");
-  }, []);
+    if (!nothingToLearn) effectChannel.emit("confetti");
+  }, [nothingToLearn]);
 
   const [resetModalOpen, setResetModalOpen] = React.useState(false);
 
   const canReview = container.learnMode == "Learn" && hasMissedTerms;
+
+  if (nothingToLearn)
+    return (
+      <Stack spacing="3" textAlign="center" py="10">
+        <Heading size="lg">Nothing to learn yet</Heading>
+        <Text>Cards need both a term and a definition.</Text>
+      </Stack>
+    );
 
   return (
     <>

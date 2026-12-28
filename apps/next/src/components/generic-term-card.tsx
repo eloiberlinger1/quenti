@@ -5,6 +5,7 @@ import type { Term } from "@quenti/prisma/client";
 
 import { Box, Card, Flex, Text, useColorModeValue } from "@chakra-ui/react";
 
+import { Pinyin } from "./pinyin/pinyin";
 import { ScriptFormatter } from "./script-formatter";
 import { SpeakButton } from "./tts/speak-button";
 
@@ -42,9 +43,12 @@ export const GenericTermCard: React.FC<GenericTermCardProps> = ({
       >
         <Flex w="full" flexDir={["column", "row", "row"]} gap={[2, 6, 6]}>
           <Flex w="full" gap="2">
-            <Text w="full" whiteSpace="pre-wrap" overflowWrap="anywhere">
-              <ScriptFormatter>{term.word}</ScriptFormatter>
-            </Text>
+            <Box w="full">
+              <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
+                <ScriptFormatter>{term.word}</ScriptFormatter>
+              </Text>
+              <Pinyin text={term.word} side="word" language={wordLanguage} />
+            </Box>
             <SpeakButton text={term.word} side="word" language={wordLanguage} />
           </Flex>
           <Box
@@ -54,9 +58,16 @@ export const GenericTermCard: React.FC<GenericTermCardProps> = ({
             w="4px"
           />
           <Flex w="full" gap="2">
-            <Text w="full" whiteSpace="pre-wrap" overflowWrap="anywhere">
-              <ScriptFormatter>{term.definition}</ScriptFormatter>
-            </Text>
+            <Box w="full">
+              <Text whiteSpace="pre-wrap" overflowWrap="anywhere">
+                <ScriptFormatter>{term.definition}</ScriptFormatter>
+              </Text>
+              <Pinyin
+                text={term.definition}
+                side="definition"
+                language={definitionLanguage}
+              />
+            </Box>
             <SpeakButton
               text={term.definition}
               side="definition"

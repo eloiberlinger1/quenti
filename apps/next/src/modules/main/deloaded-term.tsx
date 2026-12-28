@@ -6,6 +6,7 @@ import { Box, Card, Center, Flex, HStack, Text } from "@chakra-ui/react";
 
 import { IconEditCircle, IconStar } from "@tabler/icons-react";
 
+import { Pinyin } from "../../components/pinyin/pinyin";
 import { useTTSAvailable } from "../../stores/use-tts-store";
 
 interface DeloadedTermProps {
@@ -48,14 +49,20 @@ export const DeloadedTermRaw: React.FC<DeloadedTermProps> = ({
         >
           {term.authorId && <Box minW="6" w="6" h="6" />}
           <Flex w="full" gap="2">
-            <Text
-              w="full"
-              whiteSpace="pre-wrap"
-              overflowWrap="anywhere"
-              lineHeight={1.6}
-            >
-              {term.word}
-            </Text>
+            <Box w="full">
+              <Text
+                whiteSpace="pre-wrap"
+                overflowWrap="anywhere"
+                lineHeight={1.6}
+              >
+                {term.word}
+              </Text>
+              <Pinyin
+                text={term.word}
+                side="word"
+                studySetId={term.studySetId}
+              />
+            </Box>
             {ttsAvailable && <Box minW="6" h="6" />}
           </Flex>
           <Box
@@ -68,14 +75,20 @@ export const DeloadedTermRaw: React.FC<DeloadedTermProps> = ({
             w="4px"
           />
           <Flex w="full" gap="2">
-            <Text
-              w="full"
-              whiteSpace="pre-wrap"
-              overflowWrap="anywhere"
-              lineHeight={1.6}
-            >
-              {term.definition}
-            </Text>
+            <Box w="full">
+              <Text
+                whiteSpace="pre-wrap"
+                overflowWrap="anywhere"
+                lineHeight={1.6}
+              >
+                {term.definition}
+              </Text>
+              <Pinyin
+                text={term.definition}
+                side="definition"
+                studySetId={term.studySetId}
+              />
+            </Box>
             {ttsAvailable && <Box minW="6" h="6" />}
           </Flex>
           <Box minW="100px">

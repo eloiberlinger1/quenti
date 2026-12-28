@@ -28,6 +28,7 @@ import {
 
 import { IconX } from "@tabler/icons-react";
 
+import { PinyinSettings } from "../../components/pinyin/pinyin-settings";
 import { SelectAnswerMode } from "../../components/select-answer-mode";
 import { TTSSettings } from "../../components/tts/tts-settings";
 import { useTestContext } from "../../stores/use-test-store";
@@ -216,6 +217,8 @@ export const TestSettingsModal: React.FC<TestSettingsModalProps> = ({
               />
             </Box>
           </HStack>
+          <Modal.Divider />
+          <PinyinSettings />
           <Modal.Divider />
           <TTSSettings showAutoPlay={false} />
         </Modal.Body>
