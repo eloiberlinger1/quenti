@@ -5,6 +5,7 @@ import { useContainerContext } from "../stores/use-container-store";
 import { Flashcard } from "./flashcard";
 import { FlashcardShorcutLayer } from "./flashcard-shortcut-layer";
 import { RootFlashcardContext } from "./root-flashcard-wrapper";
+import { useFlashcardSwipe } from "./use-flashcard-swipe";
 
 export const DefaultFlashcardWrapper = () => {
   const { terms, termOrder, h, editTerm, starTerm } =
@@ -51,7 +52,19 @@ export const DefaultFlashcardWrapper = () => {
     await animateTransition();
   };
 
+  // Swiping left goes to the next card, swiping right to the previous one
+  const { dragProps, onPointerDownCapture, handleCardClick, reduceMotion } =
+    useFlashcardSwipe({
+      onSwipeLeft: () => void onNext(),
+      onSwipeRight: () => void onPrev(),
+    });
+
   const flipCard = async () => {
+    if (reduceMotion) {
+      setIsFlipped((f) => !f);
+      return;
+    }
+
     await controls.start({
       rotateX: 90,
       transition: {
@@ -97,6 +110,8 @@ export const DefaultFlashcardWrapper = () => {
   }, [autoplayFlashcards]);
 
   const animateTransition = async (next = true) => {
+    if (reduceMotion) return;
+
     controls.set({ rotateY: next ? 20 : -20, translateX: next ? -50 : 50 });
     await controls.start({
       rotateY: 0,
@@ -115,7 +130,9 @@ export const DefaultFlashcardWrapper = () => {
         transformPerspective: 1500,
         zIndex: 100,
       }}
-      onClick={flipCard}
+      onClick={handleCardClick(() => void flipCard())}
+      onPointerDownCapture={onPointerDownCapture}
+      {...dragProps}
     >
       <FlashcardShorcutLayer
         triggerFlip={flipCard}

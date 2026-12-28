@@ -3,6 +3,11 @@ import { createStore, useStore } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
 import { normalizeCharacters } from "@quenti/core/evaluator";
+import {
+  type ResolvedAnswerMode,
+  pickDistractors,
+  sideHasContent,
+} from "@quenti/core/generator";
 import type {
   Question,
   QuestionType,
@@ -17,9 +22,6 @@ import { CORRECT, INCORRECT } from "@quenti/lib/constants/remarks";
 import type { LearnMode, StudySetAnswerMode } from "@quenti/prisma/client";
 
 import { word } from "../utils/terms";
-
-const normalizeAnswer = (answer: string) =>
-  answer.replace(/\s+/g, " ").trim().toLowerCase();
 
 /** New terms are mostly recognized, and only sometimes recalled */
 const NEW_TERM_TYPES: QuestionType[] = [
@@ -39,8 +41,13 @@ const mixTypes = (types: QuestionType[], count: number) =>
 
 export const QUESTION_TYPES: QuestionType[] = ["choice", "write", "flashcard"];
 
-const randomSide = (): StudySetAnswerMode =>
+const randomSide = (): ResolvedAnswerMode =>
   Math.random() < 0.5 ? "Definition" : "Word";
+
+/** A term with no text or image on either side can't be asked in any direction */
+const askable = (term: StudiableTermWithDistractors) =>
+  sideHasContent("Word", term, "prompt") ||
+  sideHasContent("Definition", term, "prompt");
 
 /** The correctness of a term after answering the question correctly */
 export const correctnessAfter = ({ type, term }: Question) => {
@@ -69,33 +76,8 @@ const findSpecialCharacters = (
 const createChoices = (
   term: StudiableTermWithDistractors,
   allTerms: TermWithDistractors[],
-  answerMode: StudySetAnswerMode,
-) => {
-  const distractorIds = term.distractors
-    .filter((x) => x.type == answerMode)
-    .map((x) => x.distractingId);
-  const preferredDistractors = allTerms.filter((x) =>
-    distractorIds.includes(x.id),
-  );
-  const candidates = preferredDistractors.concat(shuffleArray([...allTerms]));
-  const distractors: TermWithDistractors[] = [];
-  const seenIds = new Set([term.id]);
-  const seenAnswers = new Set([
-    normalizeAnswer(word(answerMode, term, "answer")),
-  ]);
-
-  for (const candidate of candidates) {
-    const answer = normalizeAnswer(word(answerMode, candidate, "answer"));
-    if (seenIds.has(candidate.id) || seenAnswers.has(answer)) continue;
-
-    seenIds.add(candidate.id);
-    seenAnswers.add(answer);
-    distractors.push(candidate);
-    if (distractors.length === 3) break;
-  }
-
-  return shuffleArray([term, ...distractors]);
-};
+  answerMode: ResolvedAnswerMode,
+) => shuffleArray([term, ...pickDistractors(term, answerMode, allTerms, 3)]);
 
 type PlanOptions = Pick<
   LearnStoreProps,
@@ -108,14 +90,24 @@ const createQuestion = (
   { answerMode: chosenMode, allTerms, questionTypes }: PlanOptions,
 ): Question => {
   // Flashcards are always turned in both directions
-  const answerMode =
+  let answerMode: ResolvedAnswerMode =
     chosenMode == "Both" || preferredType == "flashcard"
       ? randomSide()
       : chosenMode;
 
+  // A prompt side without text or image would show an empty question; ask
+  // the other direction instead
+  if (!sideHasContent(answerMode, term, "prompt")) {
+    const other: ResolvedAnswerMode =
+      answerMode == "Word" ? "Definition" : "Word";
+    if (sideHasContent(other, term, "prompt")) answerMode = other;
+  }
+
   const choices = createChoices(term, allTerms, answerMode);
   const isPossible = (type: QuestionType) => {
-    if (type == "choice") return choices.length > 1;
+    // An answer side without text or image would give an empty option
+    if (type == "choice")
+      return choices.length > 1 && sideHasContent(answerMode, term, "answer");
     // There's nothing to type if the answer is only an image
     if (type == "write") return !!word(answerMode, term, "answer").trim();
     return true;
@@ -466,6 +458,9 @@ export const createLearnStore = (initProps?: Partial<LearnStoreProps>) => {
             .concat(unstudied)
             // Add the rest of the familiar terms if there's nothing else left
             .concat(familiarTerms.filter((x) => !isDue(x)))
+            // Skip terms that can't be asked in any direction, so the
+            // session can still be completed
+            .filter(askable)
             .slice(0, LEARN_TERMS_IN_ROUND);
 
           // For each term that hasn't been seen (correctness == 0), set the round it appeared in as the current round

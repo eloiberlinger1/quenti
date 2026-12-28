@@ -19,6 +19,9 @@ interface ControlsBarProps {
   onSettingsClick: () => void;
 }
 
+// Apple's minimum tap target size, and clearance for the home indicator
+const tapTarget = { minW: "44px", minH: "44px" } as const;
+
 export const ControlsBar = ({ onSettingsClick }: ControlsBarProps) => {
   const authed = useSession().status == "authenticated";
   const setIsDirty = useSetPropertiesStore((s) => s.setIsDirty);
@@ -41,7 +44,7 @@ export const ControlsBar = ({ onSettingsClick }: ControlsBarProps) => {
   ]);
 
   return (
-    <Flex justifyContent="space-between">
+    <Flex justifyContent="space-between" pb="env(safe-area-inset-bottom)">
       <HStack spacing={4}>
         <Tooltip label="Shuffle">
           <IconButton
@@ -50,6 +53,7 @@ export const ControlsBar = ({ onSettingsClick }: ControlsBarProps) => {
             rounded="full"
             variant={shuffle ? "solid" : "ghost"}
             colorScheme="gray"
+            {...tapTarget}
             isLoading={enableCardsSorting && setShuffle.isLoading}
             onClick={() => {
               toggleShuffle();
@@ -66,15 +70,16 @@ export const ControlsBar = ({ onSettingsClick }: ControlsBarProps) => {
         <Tooltip label="Autoplay">
           <IconButton
             icon={<IconPlayerPlay />}
-            aria-label="Shuffle"
+            aria-label="Autoplay"
             rounded="full"
             variant={autoplay ? "solid" : "ghost"}
             colorScheme="gray"
+            {...tapTarget}
             onClick={toggleAutoplay}
             isDisabled={enableCardsSorting}
           />
         </Tooltip>
-        <TTSToggleButton />
+        <TTSToggleButton {...tapTarget} />
       </HStack>
       <IconButton
         icon={<IconSettings />}
@@ -82,6 +87,7 @@ export const ControlsBar = ({ onSettingsClick }: ControlsBarProps) => {
         rounded="full"
         colorScheme="gray"
         variant="ghost"
+        {...tapTarget}
         onClick={onSettingsClick}
       />
     </Flex>
@@ -90,7 +96,7 @@ export const ControlsBar = ({ onSettingsClick }: ControlsBarProps) => {
 
 ControlsBar.Skeleton = function ControlsBarSkeleton() {
   return (
-    <Flex justifyContent="space-between">
+    <Flex justifyContent="space-between" pb="env(safe-area-inset-bottom)">
       <HStack spacing={4}>
         <Skeleton rounded="full" fitContent>
           <IconButton

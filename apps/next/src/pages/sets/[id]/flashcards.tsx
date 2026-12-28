@@ -13,6 +13,7 @@ import { FlashcardArea } from "../../../modules/flashcards/flashcard-area";
 import { FlashcardsLoading } from "../../../modules/flashcards/flashcards-loading";
 import { FlashcardsSettingsModal } from "../../../modules/flashcards/flashcards-settings-modal";
 import { TitleBar } from "../../../modules/flashcards/titlebar";
+import { viewportHeight } from "../../../modules/flashcards/viewport-height";
 import { HydrateSetData } from "../../../modules/hydrate-set-data";
 import { TermImageLayer } from "../../../modules/term-image-layer";
 
@@ -32,12 +33,16 @@ const Flashcards = () => {
           />
           <Container
             maxW="full"
-            h="calc(100vh - 80px)"
-            minHeight="720px"
+            h={viewportHeight("calc(100vh - 80px)", "calc(100dvh - 80px)")}
+            minHeight={{ base: "0", md: "720px" }}
             px="0"
             overflow="hidden"
           >
-            <Container maxW="7xl" h="calc(100vh - 180px)" minHeight="620px">
+            <Container
+              maxW="7xl"
+              h={viewportHeight("calc(100vh - 180px)", "calc(100dvh - 180px)")}
+              minHeight={{ base: "0", md: "620px" }}
+            >
               <Stack spacing={6}>
                 <TitleBar />
                 <FlashcardArea />

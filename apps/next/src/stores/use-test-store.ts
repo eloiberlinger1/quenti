@@ -251,7 +251,7 @@ export const createTestStore = (
 
         const timeline: TestQuestion[] = [];
 
-        for (const { type, count } of consolidated) {
+        for (const [entryIndex, { type, count }] of consolidated.entries()) {
           switch (type) {
             case TestQuestionType.TrueFalse: {
               const term = pool.pop()!;
@@ -262,7 +262,13 @@ export const createTestStore = (
             }
             case TestQuestionType.MultipleChoice: {
               const term = pool.pop()!;
-              timeline.push(generateMcqQuestion(term, answerMode, allTerms));
+              const question = generateMcqQuestion(term, answerMode, allTerms);
+              timeline.push(question);
+              // A multiple-choice question degrades to a written one when the
+              // set has no distinct wrong answer; keep the outline in sync so
+              // the matching card is rendered
+              if (question.type != type)
+                consolidated[entryIndex]!.type = question.type;
               break;
             }
             case TestQuestionType.Match: {
@@ -353,12 +359,23 @@ export const createTestStore = (
         };
 
         let score = 0;
+        // Questions can degrade to another type (e.g. multiple choice becomes
+        // written), so include the types actually present in the timeline
+        const timelineTypes = Array.from(
+          new Set(state.timeline.map((q) => q.type)),
+        );
         const byType: NonNullable<TestStoreProps["result"]>["byType"] =
-          state.questionTypes.map((t) => ({
-            type: t,
-            score: 0,
-            total: getNumberOfQuestions(t),
-          }));
+          state.questionTypes
+            .concat(
+              timelineTypes.filter((t) => !state.questionTypes.includes(t)),
+            )
+            .map((t) => ({
+              type: t,
+              score: 0,
+              total: getNumberOfQuestions(t),
+            }))
+            // A type whose questions all degraded has nothing to show
+            .filter((t) => t.total > 0);
         const byQuestion: NonNullable<TestStoreProps["result"]>["byQuestion"] =
           state.timeline.map((_, i) => ({
             index: i,
