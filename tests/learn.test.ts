@@ -365,11 +365,6 @@ describe("Learn mode synonyms and one-sided terms", () => {
     store.getState().initialize("Learn", "Definition", terms, terms, 0);
 
     for (const question of store.getState().roundTimeline) {
-      if (question.term.id == "blank") {
-        // Its own answer side is empty: no choice or written question
-        expect(question.type).toBe("flashcard");
-        continue;
-      }
       expect(question.type).toBe("choice");
       expect(question.choices.map((c) => c.id)).not.toContain("blank");
       for (const choice of question.choices)
@@ -377,28 +372,22 @@ describe("Learn mode synonyms and one-sided terms", () => {
     }
   });
 
-  test("asks the other direction when the prompt side is empty", () => {
-    // Only a word: answering with the word would show an empty prompt
-    const wordOnly = { ...makeTerm("word-only", ""), word: "le chien" };
-    const store = createLearnStore();
-    store.getState().initialize("Learn", "Word", [wordOnly], [wordOnly], 0);
+  test("leaves out terms with an empty side, and says which ones", () => {
+    const wordOnly = { ...makeTerm("word-only", " "), word: "抱石" };
+    const definitionOnly = { ...makeTerm("definition-only", "x"), word: "" };
+    const normal = makeTerm("normal", "definition");
+    const terms = [wordOnly, normal, definitionOnly];
 
-    const question = store.getState().roundTimeline[0]!;
-    expect(question.answerMode).toBe("Definition");
-    // The answer side is empty too, so only a self-graded flashcard works
-    expect(question.type).toBe("flashcard");
+    for (const answerMode of ["Word", "Definition", "Both"] as const) {
+      const store = createLearnStore();
+      store.getState().initialize("Learn", answerMode, terms, terms, 0);
 
-    // Only a definition: answering with the definition would show an empty prompt
-    const definitionOnly = makeTerm("definition-only", "the dog");
-    definitionOnly.word = "";
-    const store2 = createLearnStore();
-    store2
-      .getState()
-      .initialize("Learn", "Definition", [definitionOnly], [definitionOnly], 0);
-
-    const question2 = store2.getState().roundTimeline[0]!;
-    expect(question2.answerMode).toBe("Word");
-    expect(question2.type).toBe("flashcard");
+      const state = store.getState();
+      expect(state.roundTimeline.map((q) => q.term.id)).toEqual(["normal"]);
+      expect(state.incompleteTerms).toEqual([wordOnly, definitionOnly]);
+      // They'd otherwise keep the progress from ever reaching 100%
+      expect(state.numTerms).toBe(1);
+    }
   });
 
   test("keeps an image-only side askable in both directions", () => {

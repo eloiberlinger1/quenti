@@ -16,6 +16,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 
+import { Pinyin } from "../../../../components/pinyin/pinyin";
 import { SpeakButton } from "../../../../components/tts/speak-button";
 import { useAuthedSet } from "../../../../hooks/use-set";
 import { useContainerContext } from "../../../../stores/use-container-store";
@@ -137,6 +138,10 @@ export const UnknownPartialState: React.FC<UnknownPartialStateProps> = ({
         >
           {word(active.answerMode, active.term, "answer")}
         </Text>
+        <Pinyin
+          text={word(active.answerMode, active.term, "answer")}
+          side={sideOf(active.answerMode, "answer")}
+        />
       </Stack>
       <Divider />
       <Stack>

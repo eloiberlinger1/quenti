@@ -10,6 +10,8 @@ export interface RichPromptDisplayProps {
   label: string;
   text: string;
   extra?: React.ReactNode;
+  /** Shown below the text */
+  footer?: React.ReactNode;
   richText?: Prisma.JsonValue | JSON | JSONContent;
 }
 
@@ -17,6 +19,7 @@ export const RichPromptDisplay: React.FC<RichPromptDisplayProps> = ({
   label,
   text,
   extra,
+  footer,
   richText,
 }) => {
   return (
@@ -26,13 +29,16 @@ export const RichPromptDisplay: React.FC<RichPromptDisplayProps> = ({
       </Text>
       <Box minH={{ base: "60px", md: "140px" }}>
         <Flex gap="4" justifyContent="space-between">
-          <Text
-            fontSize={{ base: "md", sm: "lg", md: "xl" }}
-            whiteSpace="pre-wrap"
-            overflowWrap="anywhere"
-          >
-            <Display text={text} richText={richText} />
-          </Text>
+          <Box>
+            <Text
+              fontSize={{ base: "md", sm: "lg", md: "xl" }}
+              whiteSpace="pre-wrap"
+              overflowWrap="anywhere"
+            >
+              <Display text={text} richText={richText} />
+            </Text>
+            {footer}
+          </Box>
           {extra}
         </Flex>
       </Box>

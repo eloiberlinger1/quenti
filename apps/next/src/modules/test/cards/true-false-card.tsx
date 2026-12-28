@@ -20,6 +20,7 @@ import {
   IconCircleXFilled,
 } from "@tabler/icons-react";
 
+import { Pinyin } from "../../../components/pinyin/pinyin";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
 import { SpeakButton } from "../../../components/tts/speak-button";
 import { useTestContext } from "../../../stores/use-test-store";
@@ -71,6 +72,13 @@ export const TrueFalseCard: React.FC<CardProps> = ({ i, result }) => {
               </HStack>
             }
             {...richWord(question.answerMode, data.term, "prompt")}
+            footer={
+              <Pinyin
+                text={word(question.answerMode, data.term, "prompt")}
+                side={sideOf(question.answerMode, "prompt")}
+                revealed={!!result}
+              />
+            }
           />
         </Box>
         <Box
@@ -105,6 +113,13 @@ export const TrueFalseCard: React.FC<CardProps> = ({ i, result }) => {
               </HStack>
             }
             {...rightSide}
+            footer={
+              <Pinyin
+                text={rightSide.text}
+                side={sideOf(question.answerMode, "answer")}
+                revealed={!!result}
+              />
+            }
           />
         </Box>
       </Grid>
@@ -172,6 +187,10 @@ export const TrueFalseCard: React.FC<CardProps> = ({ i, result }) => {
           <EvaluatedTrue>
             {word(question.answerMode, data.term, "answer")}
           </EvaluatedTrue>
+          <Pinyin
+            text={word(question.answerMode, data.term, "answer")}
+            side={sideOf(question.answerMode, "answer")}
+          />
         </Stack>
       )}
     </>

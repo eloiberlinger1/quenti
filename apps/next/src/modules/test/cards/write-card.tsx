@@ -8,6 +8,7 @@ import type { WriteData } from "@quenti/interfaces";
 
 import { Box, HStack, Input, Stack, useColorModeValue } from "@chakra-ui/react";
 
+import { Pinyin } from "../../../components/pinyin/pinyin";
 import { CharacterButtonWrapper } from "../../../components/special-characters";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
 import { SpeakButton } from "../../../components/tts/speak-button";
@@ -71,6 +72,13 @@ export const WriteCard: React.FC<CardProps> = ({ i, result }) => {
           </HStack>
         }
         {...richWord(question.answerMode, data.term, "prompt")}
+        footer={
+          <Pinyin
+            text={word(question.answerMode, data.term, "prompt")}
+            side={sideOf(question.answerMode, "prompt")}
+            revealed={!!result}
+          />
+        }
       />
       <Stack>
         <HStack justifyContent="space-between" pr="2">
@@ -102,6 +110,10 @@ export const WriteCard: React.FC<CardProps> = ({ i, result }) => {
                   <EvaluatedTrue>
                     {word(question.answerMode, data.term, "answer")}
                   </EvaluatedTrue>
+                  <Pinyin
+                    text={word(question.answerMode, data.term, "answer")}
+                    side={sideOf(question.answerMode, "answer")}
+                  />
                 </Stack>
               )}
             </Stack>
@@ -124,6 +136,10 @@ export const WriteCard: React.FC<CardProps> = ({ i, result }) => {
                 <EvaluatedTrue>
                   {word(question.answerMode, data.term, "answer")}
                 </EvaluatedTrue>
+                <Pinyin
+                  text={word(question.answerMode, data.term, "answer")}
+                  side={sideOf(question.answerMode, "answer")}
+                />
               </Stack>
             </Stack>
           )

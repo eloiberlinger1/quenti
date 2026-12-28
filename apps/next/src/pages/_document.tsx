@@ -11,8 +11,11 @@ import { ColorModeScript } from "@chakra-ui/react";
 
 const Document = () => {
   return (
-    <Html>
+    // Page translators replace the text that React manages, which crashes the app
+    // when a card is flipped. They would also give away the answers.
+    <Html translate="no">
       <Head>
+        <meta name="google" content="notranslate" />
         <link
           rel="apple-touch-icon"
           sizes="180x180"

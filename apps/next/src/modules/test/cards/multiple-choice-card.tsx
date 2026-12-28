@@ -17,6 +17,7 @@ import {
 
 import { IconCircleCheckFilled, IconCircleX } from "@tabler/icons-react";
 
+import { Pinyin } from "../../../components/pinyin/pinyin";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
 import { SpeakButton } from "../../../components/tts/speak-button";
 import { useTestContext } from "../../../stores/use-test-store";
@@ -90,6 +91,13 @@ export const MultipleChoiceCard: React.FC<CardProps> = ({ i, result }) => {
           </HStack>
         }
         {...richWord(question.answerMode, data.term, "prompt")}
+        footer={
+          <Pinyin
+            text={word(question.answerMode, data.term, "prompt")}
+            side={sideOf(question.answerMode, "prompt")}
+            revealed={!!result}
+          />
+        }
       />
       <Stack spacing="2">
         <GenericLabel evaluation={evaluation}>
@@ -119,28 +127,35 @@ export const MultipleChoiceCard: React.FC<CardProps> = ({ i, result }) => {
                     w="full"
                     pr={ttsAvailable ? "6" : undefined}
                   >
-                    <Text
-                      size="lg"
-                      whiteSpace="pre-wrap"
-                      textAlign="start"
-                      overflowWrap="anywhere"
-                      fontWeight={
-                        evaluateTerm(choice.id) !== undefined ? 500 : "normal"
-                      }
-                      style={
-                        result
-                          ? {
-                              cursor: "text",
-                              pointerEvents: "auto",
-                              userSelect: "text",
-                            }
-                          : {}
-                      }
-                    >
-                      <ScriptFormatter>
-                        {word(question.answerMode, choice, "answer")}
-                      </ScriptFormatter>
-                    </Text>
+                    <Box textAlign="start">
+                      <Text
+                        size="lg"
+                        whiteSpace="pre-wrap"
+                        textAlign="start"
+                        overflowWrap="anywhere"
+                        fontWeight={
+                          evaluateTerm(choice.id) !== undefined ? 500 : "normal"
+                        }
+                        style={
+                          result
+                            ? {
+                                cursor: "text",
+                                pointerEvents: "auto",
+                                userSelect: "text",
+                              }
+                            : {}
+                        }
+                      >
+                        <ScriptFormatter>
+                          {word(question.answerMode, choice, "answer")}
+                        </ScriptFormatter>
+                      </Text>
+                      <Pinyin
+                        text={word(question.answerMode, choice, "answer")}
+                        side={sideOf(question.answerMode, "answer")}
+                        revealed={!!result}
+                      />
+                    </Box>
                     {question.answerMode == "Definition" && choice.assetUrl && (
                       <SquareAssetPreview
                         rounded={8}

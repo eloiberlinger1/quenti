@@ -3,6 +3,7 @@ import type { Question } from "@quenti/interfaces";
 
 import { HStack, Stack, Text, useColorModeValue } from "@chakra-ui/react";
 
+import { Pinyin } from "../../../../components/pinyin/pinyin";
 import { SpeakButton } from "../../../../components/tts/speak-button";
 import { sideOf, word } from "../../../../utils/terms";
 import { AnswerCard } from "./answer-card";
@@ -37,6 +38,7 @@ export const AccentSlipState: React.FC<{ active: Question; guess: string }> = ({
           text={<AnswerDiff guess={guess} answer={answer} />}
           correct
         />
+        <Pinyin text={answer} side={sideOf(active.answerMode, "answer")} />
       </Stack>
       <Text fontSize="sm" color={mutedColor}>
         This isn&apos;t a mistake, but the{" "}

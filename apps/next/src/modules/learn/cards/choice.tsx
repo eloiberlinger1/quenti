@@ -21,6 +21,7 @@ import {
 import { AnimatedCheckCircle } from "../../../components/animated-icons/check";
 import { AnimatedXCircle } from "../../../components/animated-icons/x";
 import { ChoiceShortcutLayer } from "../../../components/choice-shortcut-layer";
+import { Pinyin } from "../../../components/pinyin/pinyin";
 import { ScriptFormatter } from "../../../components/script-formatter";
 import { SquareAssetPreview } from "../../../components/terms/square-asset-preview";
 import { SpeakButton } from "../../../components/tts/speak-button";
@@ -255,24 +256,32 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({ active }) => {
                     <AnimatedXCircle />
                   </div>
                 )}
-                <Text
-                  size="lg"
-                  color={
-                    isHighlightedTerm(choice.id)
-                      ? isCorrectTerm(choice.id)
-                        ? greenText
-                        : redText
-                      : textColor
-                  }
-                  whiteSpace="pre-wrap"
-                  overflowWrap="anywhere"
-                  textAlign="start"
-                  fontWeight={500}
-                >
-                  <ScriptFormatter>
-                    {word(active.answerMode, choice, "answer")}
-                  </ScriptFormatter>
-                </Text>
+                <Box textAlign="start">
+                  <Text
+                    size="lg"
+                    color={
+                      isHighlightedTerm(choice.id)
+                        ? isCorrectTerm(choice.id)
+                          ? greenText
+                          : redText
+                        : textColor
+                    }
+                    whiteSpace="pre-wrap"
+                    overflowWrap="anywhere"
+                    textAlign="start"
+                    fontWeight={500}
+                  >
+                    <ScriptFormatter>
+                      {word(active.answerMode, choice, "answer")}
+                    </ScriptFormatter>
+                  </Text>
+                  <Pinyin
+                    text={word(active.answerMode, choice, "answer")}
+                    side={sideOf(active.answerMode, "answer")}
+                    revealed={!!answered}
+                    whiteSpace="normal"
+                  />
+                </Box>
               </Flex>
               {active.answerMode == "Definition" && choice.assetUrl && (
                 <Box ml="2">

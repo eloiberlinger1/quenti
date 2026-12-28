@@ -13,6 +13,7 @@ import { Button, Flex, HStack, Stack } from "@chakra-ui/react";
 
 import { IconProgressCheck } from "@tabler/icons-react";
 
+import { Pinyin } from "../../../../components/pinyin/pinyin";
 import { ScriptFormatter } from "../../../../components/script-formatter";
 import { SpeakButton } from "../../../../components/tts/speak-button";
 import { useAuthedSet } from "../../../../hooks/use-set";
@@ -166,6 +167,10 @@ export const IncorrectState: React.FC<IncorrectStateProps> = ({
               }
               correct
               showIcon={checkVisible}
+            />
+            <Pinyin
+              text={word(active.answerMode, active.term, "answer")}
+              side={sideOf(active.answerMode, "answer")}
             />
           </Stack>
         </motion.div>

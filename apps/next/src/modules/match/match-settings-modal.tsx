@@ -1,5 +1,6 @@
 import { Modal } from "@quenti/components/modal";
 
+import { PinyinSettings } from "../../components/pinyin/pinyin-settings";
 import { TTSSettings } from "../../components/tts/tts-settings";
 import { useSetFolderUnison } from "../../hooks/use-set-folder-unison";
 import { useContainerContext } from "../../stores/use-container-store";
@@ -35,6 +36,8 @@ export const MatchSettingsModal: React.FC<MatchSettingsModalProps> = ({
         <Modal.Body>
           <Modal.Heading>Settings</Modal.Heading>
           <StudyStarredSection />
+          <Modal.Divider />
+          <PinyinSettings />
           <Modal.Divider />
           <TTSSettings showAutoPlay={false} />
         </Modal.Body>

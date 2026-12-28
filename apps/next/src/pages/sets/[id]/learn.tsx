@@ -18,6 +18,7 @@ import { CreateLearnData } from "../../../modules/create-learn-data";
 import { HydrateSetData } from "../../../modules/hydrate-set-data";
 import { ActionBar } from "../../../modules/learn/action-bar";
 import { CompletedView } from "../../../modules/learn/completed-view";
+import { IncompleteNotice } from "../../../modules/learn/incomplete-notice";
 import { InteractionCard } from "../../../modules/learn/interaction-card";
 import { LearnLoading } from "../../../modules/learn/learn-loading";
 import { RoundSummary } from "../../../modules/learn/round-summary";
@@ -53,6 +54,7 @@ const Learn = () => {
               <Stack spacing={{ base: 3, md: 8 }}>
                 <Titlebar />
                 <LearnContainer />
+                <IncompleteNotice />
               </Stack>
             </Container>
             <ActionBar />

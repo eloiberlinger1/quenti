@@ -8,6 +8,7 @@ import { getRandom } from "@quenti/lib/array";
 
 import { HStack, Stack } from "@chakra-ui/react";
 
+import { Pinyin } from "../../../../components/pinyin/pinyin";
 import { SpeakButton } from "../../../../components/tts/speak-button";
 import { useLearnContext } from "../../../../stores/use-learn-store";
 import { sideOf, word } from "../../../../utils/terms";
@@ -41,6 +42,10 @@ export const CorrectState: React.FC<{
           />
         </HStack>
         <AnswerCard text={cleanSpaces(guess)} correct />
+        <Pinyin
+          text={word(active.answerMode, active.term, "answer")}
+          side={sideOf(active.answerMode, "answer")}
+        />
       </Stack>
     </motion.div>
   );

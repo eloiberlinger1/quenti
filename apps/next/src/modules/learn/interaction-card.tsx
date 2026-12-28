@@ -15,6 +15,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 
+import { FrontPinyin, Pinyin } from "../../components/pinyin/pinyin";
 import { SquareAssetPreview } from "../../components/terms/square-asset-preview";
 import { SpeakButton } from "../../components/tts/speak-button";
 import { useLearnContext } from "../../stores/use-learn-store";
@@ -170,15 +171,32 @@ const QuestionCard: React.FC<{ active: Question }> = ({ active }) => {
               })}
             >
               <Flex gap="4" justifyContent="space-between">
-                <Text
-                  fontSize="xl"
-                  whiteSpace="pre-wrap"
-                  overflowWrap="anywhere"
-                >
-                  <Display
-                    {...richWord(active.answerMode, active.term, visible)}
+                {/* Replaced as a whole when flipping, in case that a browser
+                    extension changed the text */}
+                <Stack key={visible} spacing="1">
+                  <Text
+                    fontSize="xl"
+                    whiteSpace="pre-wrap"
+                    overflowWrap="anywhere"
+                  >
+                    <Display
+                      {...richWord(active.answerMode, active.term, visible)}
+                    />
+                  </Text>
+                  <Pinyin
+                    text={word(active.answerMode, active.term, visible)}
+                    side={side}
+                    revealed={flipped || status !== undefined}
+                    fontSize="md"
                   />
-                </Text>
+                  {flipped && (
+                    <FrontPinyin
+                      text={word(active.answerMode, active.term, "prompt")}
+                      side={sideOf(active.answerMode, "prompt")}
+                      fontSize="md"
+                    />
+                  )}
+                </Stack>
                 <HStack alignItems="start">
                   <SpeakButton
                     text={word(active.answerMode, active.term, visible)}

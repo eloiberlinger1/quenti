@@ -31,7 +31,9 @@ import {
 } from "@tabler/icons-react";
 
 import { resize } from "../common/cdn-loaders";
+import { useContainerContext } from "../stores/use-container-store";
 import { PhotoView } from "./photo-view/photo-view";
+import { FrontPinyin, Pinyin } from "./pinyin/pinyin";
 import { SetCreatorOnly } from "./set-creator-only";
 import { TermAuthorAvatar } from "./term-author-avatar";
 import { SpeakButton } from "./tts/speak-button";
@@ -69,6 +71,9 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   onRequestStar,
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  // Cards can also start with the definition
+  const startsFlipped = useContainerContext((s) => s.cardsAnswerWith == "Word");
+  const revealed = isFlipped != startsFlipped;
 
   const Star = starred ? IconStarFilled : IconStar;
   const LeftIcon = variant == "sortable" ? IconX : IconChevronLeft;
@@ -186,6 +191,9 @@ export const Flashcard: React.FC<FlashcardProps> = ({
           <Flex
             w="full"
             h="full"
+            // Replaced as a whole when flipping, in case that a browser
+            // extension changed the text
+            key={isFlipped ? "definition" : "word"}
             flexDir={{
               base: "column-reverse",
               md: "row",
@@ -239,6 +247,25 @@ export const Flashcard: React.FC<FlashcardProps> = ({
             )}
           </Flex>
         </Center>
+        <Box textAlign="center" maxH="30%" overflowY="auto" flexShrink={0}>
+          <Pinyin
+            text={isFlipped ? term.definition : term.word}
+            side={isFlipped ? "definition" : "word"}
+            studySetId={term.studySetId}
+            revealed={revealed}
+            fontSize="xl"
+            mb="4"
+          />
+          {revealed && (
+            <FrontPinyin
+              text={isFlipped ? term.word : term.definition}
+              side={isFlipped ? "word" : "definition"}
+              studySetId={term.studySetId}
+              fontSize="xl"
+              mb="4"
+            />
+          )}
+        </Box>
         <HStack spacing={4}>
           <Button
             w="full"

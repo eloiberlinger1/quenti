@@ -26,6 +26,7 @@ import { getLayout } from "../layouts/main-layout";
 import { AccountInfo } from "../modules/settings/account-info";
 import { AccountType } from "../modules/settings/account-type";
 import { DangerZone } from "../modules/settings/danger-zone";
+import { PinyinSection } from "../modules/settings/pinyin";
 import { ProfileInfo } from "../modules/settings/profile-info";
 import { TextToSpeech } from "../modules/settings/text-to-speech";
 import { Theme } from "../modules/settings/theme";
@@ -77,6 +78,8 @@ const SettingsInner = () => {
               <ProfileInfo />
               <Divider borderColor={divider} />
               <Theme />
+              <Divider borderColor={divider} />
+              <PinyinSection />
               <Divider borderColor={divider} />
               <TextToSpeech />
               <Divider borderColor={divider} />
